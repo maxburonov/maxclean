@@ -2,12 +2,12 @@ import SwiftUI
 import AppKit
 
 enum Theme {
-    static let bgTop = Color(red: 0.20, green: 0.08, blue: 0.36)
-    static let bgMid = Color(red: 0.11, green: 0.05, blue: 0.24)
-    static let bgBottom = Color(red: 0.05, green: 0.03, blue: 0.12)
-    static let sidebar = Color(red: 0.10, green: 0.06, blue: 0.17)
-    static let accent = Color(red: 0.69, green: 0.42, blue: 1.0)
-    static let accent2 = Color(red: 0.98, green: 0.38, blue: 0.82)
+    static let bgTop = Color(red: 0.05, green: 0.17, blue: 0.33)
+    static let bgMid = Color(red: 0.03, green: 0.10, blue: 0.21)
+    static let bgBottom = Color(red: 0.02, green: 0.04, blue: 0.09)
+    static let sidebar = Color(red: 0.03, green: 0.08, blue: 0.15)
+    static let accent = Color(red: 0.24, green: 0.66, blue: 1.0)
+    static let accent2 = Color(red: 0.13, green: 0.85, blue: 0.93)
     static let green = Color(red: 0.32, green: 0.90, blue: 0.62)
     static let orange = Color(red: 1.0, green: 0.66, blue: 0.30)
     static let red = Color(red: 1.0, green: 0.38, blue: 0.42)
