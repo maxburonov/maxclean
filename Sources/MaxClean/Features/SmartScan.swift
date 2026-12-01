@@ -286,13 +286,13 @@ struct SmartScanResults: View {
                                 value: Format.bytes(scan.browserSize),
                                 detail: T("Safari, Chrome, Edge… (ochiqlari o'tkaziladi)", "Safari, Chrome, Edge… (running ones skipped)",
                                           "Safari, Chrome, Edge… (открытые пропускаются)"),
-                                color: Color(red: 0.2, green: 0.75, blue: 0.95), isOn: $scan.doBrowsers, review: { go(.browsers) }).fadeIn(0.02)
+                                color: Color(red: 0.62, green: 0.52, blue: 1.0), isOn: $scan.doBrowsers, review: { go(.browsers) }).fadeIn(0.02)
                 SmartModuleCard(icon: "chevron.left.forwardslash.chevron.right", title: T("Eski loyiha fayllari", "Old project junk", "Старые файлы проектов"),
                                 value: Format.bytes(scan.devSize),
                                 detail: T("\(scan.devItems.count) ta — 30+ kun tegilmagan node_modules, venv…",
                                           "\(scan.devItems.count) items — node_modules, venv… untouched for 30+ days",
                                           "\(scan.devItems.count) шт. — node_modules, venv… не трогали 30+ дней"),
-                                color: Color(red: 0.36, green: 0.62, blue: 1.0), isOn: $scan.doDev, review: { go(.dev) }).fadeIn(0.04)
+                                color: Color(red: 1.0, green: 0.50, blue: 0.72), isOn: $scan.doDev, review: { go(.dev) }).fadeIn(0.04)
                 SmartModuleCard(icon: "trash", title: T("Savat", "Trash", "Корзина"),
                                 value: Permissions.hasFullDiskAccess ? Format.bytes(scan.trashSize) : "—",
                                 detail: Permissions.hasFullDiskAccess

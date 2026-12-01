@@ -269,7 +269,7 @@ final class DiskAnalyzerModel: ObservableObject {
 
 struct DiskBar: View {
     let report: DiskReport
-    static let colors: [Color] = [Theme.accent, Color(red: 0.36, green: 0.62, blue: 1.0), Theme.accent2,
+    static let colors: [Color] = [Theme.accent, Color(red: 0.62, green: 0.52, blue: 1.0), Theme.accent2,
                                   Theme.orange, Theme.red, Color.gray, Color.white.opacity(0.08)]
 
     var body: some View {
