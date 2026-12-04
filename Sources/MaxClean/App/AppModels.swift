@@ -220,14 +220,12 @@ struct MenuBarPanel: View {
     }
 
     var body: some View {
-        ZStack {
-            AnimatedBackground(compact: true)
-            VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
                 // Sarlavha
                 HStack(spacing: 10) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Max Clean").font(.system(size: 16, weight: .heavy))
+                        Text("Max Clean").font(.system(size: 17, weight: .bold))
                         Text(T("Mac holati", "Mac status", "Состояние Mac")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
@@ -253,21 +251,22 @@ struct MenuBarPanel: View {
                 // CPU
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label(T("CPU yuklama", "CPU load", "Нагрузка CPU"), systemImage: "cpu").font(.system(size: 12.5))
+                        HStack(spacing: 6) { Glyph(icon: "cpu", size: 12); Text(T("CPU yuklama", "CPU load", "Нагрузка CPU")) }.font(.system(size: 12.5))
                         Spacer()
                         Text(String(format: "%.1f", memory.loadAvg)).font(.system(size: 12.5, weight: .semibold)).numericTransition()
                     }
                     SizeBar(fraction: memory.cpuFraction).animation(.easeInOut(duration: 0.6), value: memory.cpuFraction)
                 }
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.glassFill))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
                 .fadeIn(0.1)
 
                 // Tozalash
                 HStack(spacing: 12) {
                     ZStack {
                         Circle().fill(Theme.accentGradient).frame(width: 40, height: 40)
-                            .shadow(color: Theme.accent.opacity(0.6), radius: 8)
+                            .shadow(color: Theme.accent2.opacity(0.45), radius: 10)
                         if junk.scanning || junk.cleaning {
                             ProgressView().controlSize(.small).tint(.white)
                         } else {
@@ -276,8 +275,8 @@ struct MenuBarPanel: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(junkTitle).font(.system(size: 14.5, weight: .semibold)).numericTransition()
-                        Text(junkSubtitle).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                        Text(junkTitle).font(.system(size: 14.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8).numericTransition()
+                        Text(junkSubtitle).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer()
                     Button(junk.scannedOnce && junk.selectedSize > 0 ? T("Tozalash", "Clean", "Очистить") : T("Skanerlash", "Scan", "Сканировать")) {
@@ -287,7 +286,8 @@ struct MenuBarPanel: View {
                     .disabled(junk.scanning || junk.cleaning)
                 }
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.glassFill))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
                 .fadeIn(0.15)
 
                 // Yangi versiya chiqqan bo'lsa
@@ -311,9 +311,12 @@ struct MenuBarPanel: View {
                 if let tip = smart.tips.first {
                     Button { open(tip.panel) } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: tip.icon)
-                                .foregroundColor(tip.level == .critical ? Theme.red : tip.level == .warn ? Theme.orange : Theme.accent)
-                                .frame(width: 22)
+                            Badge(icon: tip.icon, size: 30)
+                                .overlay(alignment: .topTrailing) {
+                                    if tip.level != .info {
+                                        Circle().fill(tip.level == .critical ? Theme.red : Theme.orange).frame(width: 7, height: 7)
+                                    }
+                                }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(tip.title).font(.system(size: 12.5, weight: .semibold))
                                 Text(tip.detail).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2)
@@ -322,7 +325,8 @@ struct MenuBarPanel: View {
                             Image(systemName: "chevron.right").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.glassFill))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -355,8 +359,8 @@ struct MenuBarPanel: View {
                 .fadeIn(0.3)
             }
             .padding(16)
-        }
-        .frame(width: 350)
+        .frame(width: 360)
+        .background(Theme.background)   // fon o'lchamga ta'sir qilmaydi — kontent qirqilmaydi
         .onAppear { smart.analyze(memory: memory) }
     }
 
@@ -382,7 +386,8 @@ struct MiniStat<Content: View>: View {
     var body: some View {
         HStack { Spacer(); content; Spacer() }
             .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.glassFill))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
     }
 }
 
@@ -395,14 +400,14 @@ struct QuickAction: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: icon).foregroundStyle(Theme.accentGradient).frame(width: 18)
+                Glyph(icon: icon, size: 14).frame(width: 18)
                 Text(title).font(.system(size: 12.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10).padding(.vertical, 9)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(hover ? Theme.cardHover : Theme.card))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(hover ? Theme.accent.opacity(0.6) : Theme.stroke, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(hover ? AnyShapeStyle(Theme.cardHover) : AnyShapeStyle(Theme.glassFill)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.white.opacity(hover ? 0.4 : 0.2), lineWidth: 0.5))
             .scaleEffect(hover ? 1.02 : 1)
             .animation(.easeOut(duration: 0.15), value: hover)
             .contentShape(Rectangle())
