@@ -183,17 +183,17 @@ struct MemoryView: View {
                             Text(T("Yadrolar: \(ProcessInfo.processInfo.activeProcessorCount)", "Cores: \(ProcessInfo.processInfo.activeProcessorCount)", "Ядра: \(ProcessInfo.processInfo.activeProcessorCount)"))
                             Text(T("Ishlash vaqti: \(uptime)", "Uptime: \(uptime)", "Время работы: \(uptime)"))
                             Text("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                     }
                 }
             }
-            Text(T("Ko'p xotira ishlatayotganlar", "Top memory consumers", "Больше всего памяти")).font(.headline)
+            Text(T("Ko'p xotira ishlatayotganlar", "Top memory consumers", "Больше всего памяти")).font(.system(size: 15.5, weight: .semibold))
             List(model.processes) { p in
                 HStack {
                     Text(p.name).lineLimit(1)
                     Spacer()
-                    Text(String(format: "%.1f%% CPU", p.cpu)).font(.caption).foregroundStyle(.secondary).frame(width: 80)
+                    Text(String(format: "%.1f%% CPU", p.cpu)).font(.system(size: 12.5)).foregroundStyle(Theme.muted).frame(width: 80)
                     Text(Format.mem(p.mem)).font(.system(.body, design: .monospaced)).frame(width: 90, alignment: .trailing)
                     Button(T("Yopish", "Quit", "Закрыть")) { model.quit(p) }.buttonStyle(.borderless)
                     Button(T("Majburan", "Force quit", "Принудительно")) { model.quit(p, force: true) }.buttonStyle(.borderless).foregroundColor(Theme.orange)
@@ -216,7 +216,7 @@ struct MemoryView: View {
 
     func stat(_ title: String, _ v: UInt64) -> some View {
         HStack {
-            Text(title).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+            Text(title).foregroundStyle(Theme.muted).frame(width: 110, alignment: .leading)
             Text(Format.mem(v)).font(.system(.body, design: .monospaced))
         }
     }
@@ -297,11 +297,11 @@ struct MaintenanceView: View {
                                 HStack {
                                     Image(systemName: t.icon).font(.title2).foregroundStyle(Theme.accentGradient).frame(width: 30)
                                     VStack(alignment: .leading) {
-                                        Text(t.title).font(.headline)
-                                        Text(t.detail).font(.caption).foregroundStyle(.secondary)
+                                        Text(t.title).font(.system(size: 15.5, weight: .semibold))
+                                        Text(t.detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                                     }
                                     Spacer()
-                                    if t.admin { Image(systemName: "lock.fill").foregroundStyle(.secondary).help(T("Parol so'raladi", "Requires password", "Нужен пароль")) }
+                                    if t.admin { Image(systemName: "lock.fill").foregroundStyle(Theme.muted).help(T("Parol so'raladi", "Requires password", "Нужен пароль")) }
                                 }
                                 HStack {
                                     statusView(model.status[t.id] ?? .idle)
@@ -419,10 +419,10 @@ struct SpaceLensView: View {
                         ForEach(Array(model.stack.enumerated()), id: \.offset) { i, u in
                             Button(u.path == "/" ? "Macintosh HD" : u.lastPathComponent) { model.jump(to: i) }
                                 .buttonStyle(.borderless)
-                            if i < model.stack.count - 1 { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }
+                            if i < model.stack.count - 1 { Image(systemName: "chevron.right").font(.system(size: 12.5)).foregroundStyle(Theme.muted) }
                         }
                         Spacer()
-                        Text(T("Jami: \(Format.bytes(model.total))", "Total: \(Format.bytes(model.total))", "Всего: \(Format.bytes(model.total))")).foregroundStyle(.secondary)
+                        Text(T("Jami: \(Format.bytes(model.total))", "Total: \(Format.bytes(model.total))", "Всего: \(Format.bytes(model.total))")).foregroundStyle(Theme.muted)
                     }
                 }
             }
@@ -439,7 +439,7 @@ struct SpaceLensView: View {
                         Text(e.url.lastPathComponent).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
                         SizeBar(fraction: model.total == 0 ? 0 : Double(e.size) / Double(model.total)).frame(width: 70)
                         Text(Format.bytes(e.size)).font(.system(.body, design: .monospaced)).frame(width: 90, alignment: .trailing)
-                        if e.isDir { Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+                        if e.isDir { Image(systemName: "chevron.right").foregroundStyle(Theme.muted) }
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { if e.isDir { model.open(e.url) } }

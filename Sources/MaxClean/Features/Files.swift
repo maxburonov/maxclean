@@ -172,11 +172,11 @@ struct LargeFilesView: View {
                     VStack(alignment: .leading) {
                         Text(T("Tanlangan: \(Format.bytes(model.selectedSize))",
                                "Selected: \(Format.bytes(model.selectedSize))",
-                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.headline)
+                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.system(size: 15.5, weight: .semibold))
                         Text(T("\(model.files.count) ta fayl · \(Format.bytes(model.total))",
                                "\(model.files.count) files · \(Format.bytes(model.total))",
                                "\(model.files.count) файлов · \(Format.bytes(model.total))"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     if let m = model.message { Text(m).foregroundColor(Theme.green) }
                     Spacer()
@@ -349,7 +349,7 @@ struct DuplicatesView: View {
                                     HStack {
                                         Text(T("\(g.files.count) ta nusxa · har biri \(Format.bytes(g.size))",
                                                "\(g.files.count) copies · \(Format.bytes(g.size)) each",
-                                               "\(g.files.count) копии · по \(Format.bytes(g.size))")).font(.headline)
+                                               "\(g.files.count) копии · по \(Format.bytes(g.size))")).font(.system(size: 15.5, weight: .semibold))
                                         Spacer()
                                         Text(T("Ortiqcha: \(Format.bytes(g.wasted))",
                                                "Wasted: \(Format.bytes(g.wasted))",
@@ -367,11 +367,11 @@ struct DuplicatesView: View {
                     VStack(alignment: .leading) {
                         Text(T("Tanlangan: \(Format.bytes(model.selectedSize))",
                                "Selected: \(Format.bytes(model.selectedSize))",
-                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.headline)
+                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.system(size: 15.5, weight: .semibold))
                         Text(T("\(model.groups.count) guruh · ortiqcha \(Format.bytes(model.wasted))",
                                "\(model.groups.count) groups · \(Format.bytes(model.wasted)) wasted",
                                "\(model.groups.count) групп · лишнее \(Format.bytes(model.wasted))"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     if let m = model.message { Text(m).foregroundColor(Theme.green) }
                     Spacer()
@@ -506,9 +506,9 @@ struct DevView: View {
                     VStack(alignment: .leading) {
                         Text(T("Tanlangan: \(Format.bytes(model.selectedSize))",
                                "Selected: \(Format.bytes(model.selectedSize))",
-                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.headline)
+                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.system(size: 15.5, weight: .semibold))
                         Text(T("Jami: \(Format.bytes(model.total))", "Total: \(Format.bytes(model.total))",
-                               "Всего: \(Format.bytes(model.total))")).font(.caption).foregroundStyle(.secondary)
+                               "Всего: \(Format.bytes(model.total))")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     if let m = model.message { Text(m).foregroundColor(Theme.green) }
                     Spacer()

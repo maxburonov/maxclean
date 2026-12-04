@@ -285,7 +285,7 @@ struct UninstallerView: View {
                                     .resizable().frame(width: 26, height: 26)
                                 VStack(alignment: .leading) {
                                     Text(app.name).lineLimit(1)
-                                    Text(app.size > 0 ? Format.bytes(app.size) : "…").font(.caption).foregroundStyle(.secondary)
+                                    Text(app.size > 0 ? Format.bytes(app.size) : "…").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                                 }
                                 Spacer()
                             }
@@ -325,9 +325,9 @@ struct UninstallerView: View {
                 Image(nsImage: IconCache.icon(app.url.path)).resizable().frame(width: 64, height: 64)
                 VStack(alignment: .leading) {
                     Text(app.name).font(.title2.bold())
-                    Text("\(app.bundleID)  \(app.version)").font(.caption).foregroundStyle(.secondary)
+                    Text("\(app.bundleID)  \(app.version)").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     Text(T("Ilova: \(Format.bytes(app.size)) · Qoldiqlar: \(Format.bytes(model.leftovers.reduce(0) { $0 + $1.size }))", "App: \(Format.bytes(app.size)) · Leftovers: \(Format.bytes(model.leftovers.reduce(0) { $0 + $1.size }))", "Приложение: \(Format.bytes(app.size)) · Остатки: \(Format.bytes(model.leftovers.reduce(0) { $0 + $1.size }))"))
-                        .font(.caption)
+                        .font(.system(size: 12.5))
                 }
                 Spacer()
             }
@@ -352,7 +352,7 @@ struct UninstallerView: View {
     @ViewBuilder var orphansPanel: some View {
         Text(T("Yetim qoldiqlar", "Orphaned leftovers", "Остатки удалённых приложений")).font(.title2.bold())
         Text(T("O'chirilgan ilovalardan qolgan fayllar. Avtomatik belgilanmaydi — ko'rib chiqib tanlang.", "Files left behind by deleted apps. Nothing is preselected — review and choose.", "Файлы, оставшиеся от удалённых приложений. Ничего не выбрано заранее — проверьте и выберите."))
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
         if model.orphansLoading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.orphans.isEmpty {
@@ -508,10 +508,10 @@ struct StartupView: View {
                             .toggleStyle(.switch).labelsHidden()
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.label).font(.body.weight(.medium))
-                            Text(item.program).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            Text(item.program).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
                         }
                         Spacer()
-                        Text(item.scope.title).font(.caption)
+                        Text(item.scope.title).font(.system(size: 12.5))
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .background(Capsule().fill(Color.white.opacity(0.08)))
                         Button { FS.reveal(URL(fileURLWithPath: item.path)) } label: { Image(systemName: "magnifyingglass") }

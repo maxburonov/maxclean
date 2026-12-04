@@ -206,7 +206,7 @@ struct UpdatesView: View {
                     Spacer()
                     ScanProgressRing(progress: model.progress)
                     Text(T("\(model.checkedCount) ta ilova tekshirilmoqda…", "Checking \(model.checkedCount) apps…",
-                           "Проверка \(model.checkedCount) приложений…")).foregroundStyle(.secondary)
+                           "Проверка \(model.checkedCount) приложений…")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if !model.checked {
@@ -226,13 +226,13 @@ struct UpdatesView: View {
                                 HStack(spacing: 12) {
                                     Image(nsImage: IconCache.icon(u.app.url.path)).resizable().frame(width: 40, height: 40)
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(u.app.name).font(.headline)
+                                        Text(u.app.name).font(.system(size: 15.5, weight: .semibold))
                                         HStack(spacing: 6) {
-                                            Text(u.current).foregroundStyle(.secondary)
-                                            Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary)
+                                            Text(u.current).foregroundStyle(Theme.muted)
+                                            Image(systemName: "arrow.right").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                                             Text(u.latest).foregroundColor(Theme.green).fontWeight(.semibold)
                                         }
-                                        .font(.caption)
+                                        .font(.system(size: 12.5))
                                     }
                                     Spacer()
                                     Button(T("Ilovani ochish", "Open app", "Открыть")) { model.openApp(u) }
@@ -251,7 +251,7 @@ struct UpdatesView: View {
                 Text(T("Faqat Sparkle orqali yangilanadigan ilovalar tekshiriladi. App Store ilovalari — App Store'da.",
                        "Only apps that update via Sparkle are checked. App Store apps update in the App Store.",
                        "Проверяются приложения, обновляемые через Sparkle. Приложения App Store — в App Store."))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
             }
         }
         .padding(24)

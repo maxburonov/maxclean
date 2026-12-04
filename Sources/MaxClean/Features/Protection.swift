@@ -222,7 +222,7 @@ struct ProtectionView: View {
                     Spacer()
                     ProgressView().controlSize(.large)
                     Text(T("Agentlar, ilovalar va kengaytmalar tekshirilmoqda…", "Checking agents, apps and extensions…",
-                           "Проверка агентов, приложений и расширений…")).foregroundStyle(.secondary)
+                           "Проверка агентов, приложений и расширений…")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if !model.scanned {
@@ -238,7 +238,7 @@ struct ProtectionView: View {
                 if model.dangerCount > 0 {
                     Label(T("\(model.dangerCount) ta xavfli element topildi", "\(model.dangerCount) dangerous items found",
                             "Найдено опасных элементов: \(model.dangerCount)"), systemImage: "exclamationmark.octagon.fill")
-                        .foregroundColor(Theme.red).font(.headline)
+                        .foregroundColor(Theme.red).font(.system(size: 15.5, weight: .semibold))
                 }
                 ScrollView {
                     LazyVStack(spacing: 8) {
@@ -250,8 +250,8 @@ struct ProtectionView: View {
                                         Image(systemName: icon(f.level)).foregroundColor(color(f.level))
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(f.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                        Text(f.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                        Text(f.title).font(.system(size: 14.5, weight: .semibold)).lineLimit(1)
+                                        Text(f.detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(2)
                                     }
                                     Spacer()
                                     Button { FS.reveal(URL(fileURLWithPath: f.path)) } label: { Image(systemName: "magnifyingglass") }

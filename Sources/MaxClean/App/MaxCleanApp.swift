@@ -364,11 +364,11 @@ struct DashboardView: View {
                         HStack {
                             Image(systemName: "lock.shield").font(.title).foregroundColor(Theme.orange)
                             VStack(alignment: .leading) {
-                                Text(T("To'liq disk ruxsati kerak", "Full Disk Access needed", "Нужен полный доступ к диску")).font(.headline)
+                                Text(T("To'liq disk ruxsati kerak", "Full Disk Access needed", "Нужен полный доступ к диску")).font(.system(size: 15.5, weight: .semibold))
                                 Text(T("Mail, Savat va konteynerlarni tozalash uchun Max Clean'ga «Full Disk Access» bering.",
                                        "Grant Max Clean Full Disk Access to clean Mail, Trash and containers.",
                                        "Дайте Max Clean полный доступ к диску, чтобы чистить Mail, Корзину и контейнеры."))
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                             }
                             Spacer()
                             Button(T("Ruxsat berish", "Grant access", "Разрешить")) { Permissions.openFullDiskAccess() }
@@ -435,7 +435,7 @@ struct DashboardView: View {
                 if scan.phase == .done {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(scan.notes, id: \.self) { n in
-                            Label(n, systemImage: "checkmark.circle.fill").font(.callout).foregroundColor(Theme.green)
+                            Label(n, systemImage: "checkmark.circle.fill").font(.system(size: 14)).foregroundColor(Theme.green)
                         }
                     }
                     Button(T("Yana skanerlash", "Scan again", "Сканировать снова")) { scan.reset(); scan.scan() }
@@ -462,7 +462,7 @@ struct DashboardView: View {
                     // Savat — faqat ichida narsa bo'lsa tugma bilan
                     Card {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(T("SAVAT", "TRASH", "КОРЗИНА")).font(.system(size: 11, weight: .semibold)).tracking(0.3).foregroundStyle(Theme.muted)
+                            Text(T("SAVAT", "TRASH", "КОРЗИНА")).font(.system(size: 12, weight: .semibold)).tracking(0.4).foregroundStyle(Theme.muted)
                             Text(!fda ? "—" : (trashSize.map { Format.bytes($0) } ?? "…"))
                                 .font(.system(size: 24, weight: .bold)).numericTransition()
                             Spacer(minLength: 0)
@@ -570,7 +570,7 @@ struct SettingsView: View {
                 UpdateCard()
                 Card {
                     HStack {
-                        Label(T("Til", "Language", "Язык"), systemImage: "globe").font(.headline)
+                        Label(T("Til", "Language", "Язык"), systemImage: "globe").font(.system(size: 15.5, weight: .semibold))
                         Spacer()
                         Picker("", selection: $lang) {
                             ForEach(Lang.allCases) { l in Text(l.title).tag(l.rawValue) }
@@ -581,7 +581,7 @@ struct SettingsView: View {
                 }
                 Card {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label(T("Aqlli rejim", "Smart mode", "Умный режим"), systemImage: "wand.and.stars").font(.headline)
+                        Label(T("Aqlli rejim", "Smart mode", "Умный режим"), systemImage: "wand.and.stars").font(.system(size: 15.5, weight: .semibold))
                         Toggle(T("Har hafta keshlar va loglarni avtomatik tozalash", "Auto-clean caches and logs every week",
                                  "Автоочистка кэша и логов раз в неделю"), isOn: $smart.autoClean).toggleStyle(.switch)
                         Toggle(T("Disk to'lganda ogohlantirish (10 GB dan kam)", "Warn me when the disk is almost full (under 10 GB)",
@@ -597,7 +597,7 @@ struct SettingsView: View {
                                  "Запускать Max Clean при входе"),
                                isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                             .toggleStyle(.switch)
-                        if let e = model.loginError { Text(e).font(.caption).foregroundColor(Theme.orange) }
+                        if let e = model.loginError { Text(e).font(.system(size: 12.5)).foregroundColor(Theme.orange) }
                         Toggle(T("Fondagi og'ir jarayonlar haqida ogohlantirish (3 daqiqadan ortiq)",
                                  "Alert me about background apps hogging the CPU (3+ minutes)",
                                  "Предупреждать о фоновых процессах, нагружающих CPU (дольше 3 минут)"),
@@ -608,14 +608,14 @@ struct SettingsView: View {
                         HStack {
                             Text(T("Aqlli tozalash siz qoldirgan elementlarni eslab qoladi.",
                                    "Smart Clean remembers the items you chose to keep.",
-                                   "Умная очистка запоминает элементы, которые вы оставили.")).font(.caption).foregroundStyle(.secondary)
+                                   "Умная очистка запоминает элементы, которые вы оставили.")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                             Spacer()
                             Button(T("Eslab qolinganlarni tozalash", "Forget kept items", "Сбросить исключения")) { JunkModel.resetKeep() }
                                 .buttonStyle(GhostButtonStyle())
                         }
                         if let a = smart.lastAuto {
                             Text(T("Oxirgi avtomatik tozalash: \(a)", "Last auto-clean: \(a)", "Последняя автоочистка: \(a)"))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                     }
                 }
@@ -627,12 +627,12 @@ struct SettingsView: View {
                         Text(T("Katta fayllar, dublikatlar va ilovalar har doim Savatga yuboriladi — qaytarib olish mumkin.",
                                "Large files, duplicates and apps always go to the Trash, so you can restore them.",
                                "Большие файлы, дубликаты и приложения всегда идут в Корзину — их можно вернуть."))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                 }
                 Card {
                     HStack {
-                        Text(T("To'liq disk ruxsati", "Full Disk Access", "Полный доступ к диску")).font(.headline)
+                        Text(T("To'liq disk ruxsati", "Full Disk Access", "Полный доступ к диску")).font(.system(size: 15.5, weight: .semibold))
                         Spacer()
                         Text(Permissions.hasFullDiskAccess ? T("Berilgan ✓", "Granted ✓", "Есть ✓") : T("Berilmagan", "Not granted", "Нет"))
                             .foregroundColor(Permissions.hasFullDiskAccess ? Theme.green : Theme.orange)
@@ -643,16 +643,16 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text(T("Oq ro'yxat — hech qachon tegilmaydi", "Ignore list — never touched", "Исключения — никогда не трогать"))
-                                .font(.headline)
+                                .font(.system(size: 15.5, weight: .semibold))
                             Spacer()
                             Button(T("Papka qo'shish", "Add folder", "Добавить папку")) { model.add() }.buttonStyle(GhostButtonStyle())
                         }
                         if model.whitelist.isEmpty {
-                            Text(T("Bo'sh", "Empty", "Пусто")).foregroundStyle(.secondary)
+                            Text(T("Bo'sh", "Empty", "Пусто")).foregroundStyle(Theme.muted)
                         }
                         ForEach(model.whitelist, id: \.self) { p in
                             HStack {
-                                Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                                Image(systemName: "lock.fill").foregroundStyle(Theme.muted)
                                 Text(p).lineLimit(1).truncationMode(.middle)
                                 Spacer()
                                 Button { model.whitelist.removeAll { $0 == p } } label: { Image(systemName: "xmark.circle") }
@@ -664,7 +664,7 @@ struct SettingsView: View {
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text(T("Tarix", "History", "История")).font(.headline)
+                            Text(T("Tarix", "History", "История")).font(.system(size: 15.5, weight: .semibold))
                             if undoCount > 0 {
                                 Button(T("Oxirgisini qaytarish (\(undoCount))", "Undo last (\(undoCount))", "Вернуть последнее (\(undoCount))")) {
                                     let n = UndoStore.restore()
@@ -674,7 +674,7 @@ struct SettingsView: View {
                                 }
                                 .buttonStyle(GhostButtonStyle())
                             }
-                            if let u = undoMessage { Text(u).font(.caption).foregroundColor(Theme.green) }
+                            if let u = undoMessage { Text(u).font(.system(size: 12.5)).foregroundColor(Theme.green) }
                             Spacer()
                             Button(T("Yangilash", "Refresh", "Обновить")) { model.reloadLog() }.buttonStyle(GhostButtonStyle())
                             Button(T("Tozalash", "Clear", "Очистить")) { History.clear(); model.reloadLog() }.buttonStyle(GhostButtonStyle())
@@ -719,7 +719,7 @@ struct StorageCard: View {
         Card(padding: 22) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("MACINTOSH HD").font(.system(size: 11.5, weight: .semibold)).tracking(0.4).foregroundStyle(Theme.muted)
+                    Text("MACINTOSH HD").font(.system(size: 12, weight: .semibold)).tracking(0.4).foregroundStyle(Theme.muted)
                     Spacer()
                     Text(Format.bytes(free)).font(.system(size: 26, weight: .bold)).tracking(-0.5).numericTransition()
                     Text(T("bo'sh / \(Format.bytes(total))", "free of \(Format.bytes(total))", "свободно из \(Format.bytes(total))"))
@@ -765,7 +765,7 @@ struct StatCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(.system(size: 11, weight: .semibold)).tracking(0.3).foregroundStyle(Theme.muted)
+                Text(title).font(.system(size: 12, weight: .semibold)).tracking(0.4).foregroundStyle(Theme.muted)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(value).font(.system(size: 24, weight: .bold)).numericTransition()
                     Text(unit).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
