@@ -26,6 +26,13 @@ jobs:
             if [ -z "${!v}" ]; then echo "::error::$v secret qo'shilmagan"; exit 1; fi
           done
 
+      - name: Token tekshiruvi
+        run: |
+          echo "Token:"; curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("  success:",j.success,"status:",j.result&&j.result.status,JSON.stringify(j.errors))})'
+          echo "Token ko'radigan akkauntlar (secret bilan bir xil bo'lsa *** ko'rinadi):"
+          curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=50" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);(j.result||[]).forEach(a=>console.log("  ",a.id,a.name));if(!j.success)console.log(JSON.stringify(j.errors))})'
+          echo "Account ID uzunligi: ${#CLOUDFLARE_ACCOUNT_ID} (32 bo'lishi kerak)"
+
       - name: Wrangler
         run: npm i -g wrangler@3
 
