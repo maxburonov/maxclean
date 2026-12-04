@@ -177,12 +177,12 @@ struct FirewallView: View {
             HStack(alignment: .top, spacing: 14) {
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(T("Bloklangan", "Blocked", "Заблокировано")).font(.headline)
+                        Text(T("Bloklangan", "Blocked", "Заблокировано")).font(.system(size: 15.5, weight: .semibold))
                         if model.blocked.isEmpty {
                             Text(T("Hozircha yo'q. O'ngdan ilovani tanlang.",
                                    "None yet. Pick an app on the right.",
                                    "Пока пусто. Выберите приложение справа."))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                         ForEach(model.blocked) { b in
                             HStack {
@@ -190,7 +190,7 @@ struct FirewallView: View {
                                 VStack(alignment: .leading) {
                                     Text(b.name)
                                     Label(T("Internet o'chiq", "Offline", "Без интернета"), systemImage: "wifi.slash")
-                                        .font(.caption).foregroundColor(Theme.orange)
+                                        .font(.system(size: 12.5)).foregroundColor(Theme.orange)
                                 }
                                 Spacer()
                                 let info = AppScanner.info(URL(fileURLWithPath: b.path))
@@ -207,7 +207,7 @@ struct FirewallView: View {
                         Text(T("Eslatma: App Store ilovalari va o'z sandbox'iga ega ba'zi ilovalar bu usulda ochilmasligi mumkin. Tizim xizmatlari (masalan, iCloud) orqali ketadigan trafik bloklanmaydi.",
                                "Note: some App Store / self-sandboxed apps may refuse to start this way. Traffic sent through system services (e.g. iCloud) isn't blocked.",
                                "Примечание: некоторые приложения из App Store и с собственной песочницей могут не запуститься так. Трафик через системные службы (например, iCloud) не блокируется."))
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxHeight: .infinity, alignment: .top)
                 }

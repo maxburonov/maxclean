@@ -295,10 +295,10 @@ struct UpdateCard: View {
                     Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
                         .font(.title2).foregroundStyle(Theme.accentGradient)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(.headline)
+                        Text(title).font(.system(size: 15.5, weight: .semibold))
                         Text(T("Joriy versiya: \(UpdateConfig.currentVersion)", "Current version: \(UpdateConfig.currentVersion)",
                                "Текущая версия: \(UpdateConfig.currentVersion)"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     action
@@ -307,7 +307,7 @@ struct UpdateCard: View {
                     ProgressView(value: p).tint(Theme.accent)
                 }
                 if !compact, let r = updater.release, updater.isAvailable, !r.notes.isEmpty {
-                    Text(r.notes).font(.caption).foregroundStyle(.secondary).lineLimit(6)
+                    Text(r.notes).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(6)
                 }
                 if !compact {
                     Toggle(T("Yangilanishlarni avtomatik tekshirish", "Check for updates automatically",

@@ -197,7 +197,7 @@ struct MenuBarPanel: View {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Max Clean").font(.system(size: 16, weight: .heavy))
-                        Text(T("Mac holati", "Mac status", "Состояние Mac")).font(.caption).foregroundStyle(.secondary)
+                        Text(T("Mac holati", "Mac status", "Состояние Mac")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     HealthBadge(score: smart.score, busy: smart.analyzing)
@@ -222,9 +222,9 @@ struct MenuBarPanel: View {
                 // CPU
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label(T("CPU yuklama", "CPU load", "Нагрузка CPU"), systemImage: "cpu").font(.caption)
+                        Label(T("CPU yuklama", "CPU load", "Нагрузка CPU"), systemImage: "cpu").font(.system(size: 12.5))
                         Spacer()
-                        Text(String(format: "%.1f", memory.loadAvg)).font(.caption.weight(.semibold)).numericTransition()
+                        Text(String(format: "%.1f", memory.loadAvg)).font(.system(size: 12.5, weight: .semibold)).numericTransition()
                     }
                     SizeBar(fraction: memory.cpuFraction).animation(.easeInOut(duration: 0.6), value: memory.cpuFraction)
                 }
@@ -245,8 +245,8 @@ struct MenuBarPanel: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(junkTitle).font(.subheadline.weight(.semibold)).numericTransition()
-                        Text(junkSubtitle).font(.caption).foregroundStyle(.secondary)
+                        Text(junkTitle).font(.system(size: 14.5, weight: .semibold)).numericTransition()
+                        Text(junkSubtitle).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     Button(junk.scannedOnce && junk.selectedSize > 0 ? T("Tozalash", "Clean", "Очистить") : T("Skanerlash", "Scan", "Сканировать")) {
@@ -265,9 +265,9 @@ struct MenuBarPanel: View {
                         HStack(spacing: 10) {
                             Image(systemName: "arrow.down.circle.fill").foregroundColor(Theme.green)
                             Text(T("Max Clean \(v) chiqdi — yangilash", "Max Clean \(v) is out — update",
-                                   "Вышел Max Clean \(v) — обновить")).font(.caption.weight(.semibold))
+                                   "Вышел Max Clean \(v) — обновить")).font(.system(size: 12.5, weight: .semibold))
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                         .padding(10)
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.green.opacity(0.12)))
@@ -284,11 +284,11 @@ struct MenuBarPanel: View {
                                 .foregroundColor(tip.level == .critical ? Theme.red : tip.level == .warn ? Theme.orange : Theme.accent)
                                 .frame(width: 22)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(tip.title).font(.caption.weight(.semibold))
-                                Text(tip.detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                                Text(tip.title).font(.system(size: 12.5, weight: .semibold))
+                                Text(tip.detail).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                         .padding(10)
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
@@ -365,7 +365,7 @@ struct QuickAction: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: icon).foregroundStyle(Theme.accentGradient).frame(width: 18)
-                Text(title).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(.system(size: 12.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10).padding(.vertical, 9)
@@ -391,7 +391,7 @@ struct HealthBadge: View {
                 ProgressView().controlSize(.mini)
             } else {
                 Circle().fill(color).frame(width: 7, height: 7)
-                Text("\(score)").font(.caption.weight(.bold)).numericTransition()
+                Text("\(score)").font(.system(size: 12.5, weight: .bold)).numericTransition()
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 4)

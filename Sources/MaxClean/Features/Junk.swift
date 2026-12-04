@@ -388,14 +388,14 @@ struct JunkView: View {
                 VStack(spacing: 18) {
                     Spacer()
                     BigScanButton(title: T("Skanerlash", "Scan", "Сканировать"), busy: false) { model.scan() }
-                    Text(T("Mac'dagi keraksiz fayllarni topamiz", "Let's find the junk on your Mac", "Найдём мусор на вашем Mac")).foregroundStyle(.secondary)
+                    Text(T("Mac'dagi keraksiz fayllarni topamiz", "Let's find the junk on your Mac", "Найдём мусор на вашем Mac")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if model.scanning && model.categories.isEmpty {
                 VStack(spacing: 18) {
                     Spacer()
                     ScanProgressRing(progress: model.progress)
-                    Text(T("Skanerlanmoqda…", "Scanning…", "Сканирование…")).foregroundStyle(.secondary)
+                    Text(T("Skanerlanmoqda…", "Scanning…", "Сканирование…")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if model.categories.isEmpty {
@@ -412,8 +412,8 @@ struct JunkView: View {
                 }
                 BottomBar {
                     VStack(alignment: .leading) {
-                        Text(T("Tanlangan: \(Format.bytes(model.selectedSize))", "Selected: \(Format.bytes(model.selectedSize))", "Выбрано: \(Format.bytes(model.selectedSize))")).font(.headline)
-                        Text(T("Jami topildi: \(Format.bytes(model.total))", "Total found: \(Format.bytes(model.total))", "Всего найдено: \(Format.bytes(model.total))")).font(.caption).foregroundStyle(.secondary)
+                        Text(T("Tanlangan: \(Format.bytes(model.selectedSize))", "Selected: \(Format.bytes(model.selectedSize))", "Выбрано: \(Format.bytes(model.selectedSize))")).font(.system(size: 15.5, weight: .semibold))
+                        Text(T("Jami topildi: \(Format.bytes(model.total))", "Total found: \(Format.bytes(model.total))", "Всего найдено: \(Format.bytes(model.total))")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     Button(model.cleaning ? T("Tozalanmoqda…", "Cleaning…", "Очистка…") : T("Tozalash", "Clean", "Очистить")) { model.clean() }
@@ -437,8 +437,8 @@ struct JunkView: View {
                         .toggleStyle(.checkbox).labelsHidden()
                     Image(systemName: cat.icon).font(.title2).foregroundStyle(Theme.accentGradient).frame(width: 30)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(cat.name).font(.headline)
-                        Text(cat.detail).font(.caption).foregroundStyle(.secondary)
+                        Text(cat.name).font(.system(size: 15.5, weight: .semibold))
+                        Text(cat.detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     Text(Format.bytes(cat.total)).font(.system(.title3).weight(.semibold))

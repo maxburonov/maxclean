@@ -293,14 +293,14 @@ struct DiskBar: View {
                 ForEach(report.slices) { s in
                     HStack(spacing: 6) {
                         Circle().fill(DiskBar.colors[s.colorIndex]).frame(width: 9, height: 9)
-                        Text(s.name).font(.caption)
-                        Text(Format.bytes(s.size)).font(.caption.weight(.semibold))
+                        Text(s.name).font(.system(size: 12.5))
+                        Text(Format.bytes(s.size)).font(.system(size: 12.5, weight: .semibold))
                     }
                 }
                 HStack(spacing: 6) {
                     Circle().fill(Color.white.opacity(0.25)).frame(width: 9, height: 9)
-                    Text(T("Bo'sh", "Free", "Свободно")).font(.caption)
-                    Text(Format.bytes(report.free)).font(.caption.weight(.semibold))
+                    Text(T("Bo'sh", "Free", "Свободно")).font(.system(size: 12.5))
+                    Text(Format.bytes(report.free)).font(.system(size: 12.5, weight: .semibold))
                 }
             }
         }
@@ -329,7 +329,7 @@ struct DiskAnalyzerView: View {
                 VStack(spacing: 14) {
                     Spacer()
                     ScanProgressRing(progress: model.progress)
-                    Text(T("Disk o'lchanmoqda…", "Measuring the disk…", "Измерение диска…")).foregroundStyle(.secondary)
+                    Text(T("Disk o'lchanmoqda…", "Measuring the disk…", "Измерение диска…")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if let r = model.report {
@@ -365,9 +365,9 @@ struct DiskAnalyzerView: View {
                                 VStack(alignment: .leading, spacing: 8) {
                                     HStack {
                                         Label(T("3 oydan beri ochilmagan ilovalar", "Apps unused for 3+ months", "Не открывались 3+ месяца"),
-                                              systemImage: "moon.zzz").font(.headline)
+                                              systemImage: "moon.zzz").font(.system(size: 15.5, weight: .semibold))
                                         Spacer()
-                                        Text(Format.bytes(r.unusedApps.reduce(0) { $0 + $1.size })).font(.headline)
+                                        Text(Format.bytes(r.unusedApps.reduce(0) { $0 + $1.size })).font(.system(size: 15.5, weight: .semibold))
                                         Button(T("Ko'rib chiqish", "Review", "Посмотреть")) { go(.uninstaller) }
                                             .buttonStyle(GhostButtonStyle())
                                     }
@@ -377,8 +377,8 @@ struct DiskAnalyzerView: View {
                                             Text(a.app.name)
                                             Spacer()
                                             Text(a.lastUsed.map { Format.relative($0) } ?? T("hech qachon", "never", "никогда"))
-                                                .font(.caption).foregroundStyle(.secondary)
-                                            Text(Format.bytes(a.size)).font(.callout.weight(.medium)).frame(width: 80, alignment: .trailing)
+                                                .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                                            Text(Format.bytes(a.size)).font(.system(size: 14, weight: .medium)).frame(width: 80, alignment: .trailing)
                                         }
                                     }
                                 }
@@ -386,27 +386,27 @@ struct DiskAnalyzerView: View {
                             .fadeIn(0.1)
                         }
 
-                        Text(T("Eng katta papkalar", "Largest folders", "Самые большие папки")).font(.headline).padding(.top, 4)
+                        Text(T("Eng katta papkalar", "Largest folders", "Самые большие папки")).font(.system(size: 15.5, weight: .semibold)).padding(.top, 4)
                         ForEach(Array(r.bigFolders.enumerated()), id: \.element.id) { i, f in
                             Card(padding: 12) {
                                 HStack(alignment: .top, spacing: 12) {
                                     Image(nsImage: IconCache.icon(f.url.path)).resizable().frame(width: 30, height: 30)
                                     VStack(alignment: .leading, spacing: 3) {
                                         HStack {
-                                            Text(f.url.lastPathComponent).font(.subheadline.weight(.semibold))
+                                            Text(f.url.lastPathComponent).font(.system(size: 14.5, weight: .semibold))
                                             if f.safe {
-                                                Text(T("tozalasa bo'ladi", "safe to clean", "можно чистить")).font(.caption2.weight(.semibold))
+                                                Text(T("tozalasa bo'ladi", "safe to clean", "можно чистить")).font(.system(size: 11.5, weight: .semibold))
                                                     .padding(.horizontal, 6).padding(.vertical, 2)
                                                     .background(Capsule().fill(Theme.green.opacity(0.18))).foregroundColor(Theme.green)
                                             }
                                         }
-                                        Text(shortPath(f.url.deletingLastPathComponent())).font(.caption2).foregroundStyle(.secondary)
+                                        Text(shortPath(f.url.deletingLastPathComponent())).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
                                         if let a = f.advice {
-                                            Label(a, systemImage: "lightbulb").font(.caption).foregroundColor(Theme.accent)
+                                            Label(a, systemImage: "lightbulb").font(.system(size: 12.5)).foregroundColor(Theme.accent)
                                         }
                                     }
                                     Spacer()
-                                    Text(Format.bytes(f.size)).font(.callout.weight(.semibold))
+                                    Text(Format.bytes(f.size)).font(.system(size: 14, weight: .semibold))
                                     if let p = f.panel {
                                         Button(T("Hal qilish", "Fix", "Исправить")) { go(p) }.buttonStyle(GhostButtonStyle())
                                     }
@@ -446,8 +446,8 @@ struct ActionRow: View {
                     Image(systemName: icon).foregroundColor(color)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold))
-                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(title).font(.system(size: 14.5, weight: .semibold))
+                    Text(detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(2)
                 }
                 Spacer()
                 Button(button, action: action).buttonStyle(GlowButtonStyle())

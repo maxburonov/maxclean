@@ -253,7 +253,7 @@ struct BrowsersView: View {
             if let m = model.message { Label(m, systemImage: "checkmark.seal.fill").foregroundColor(Theme.green) }
             if !Permissions.hasFullDiskAccess {
                 Label(T("Safari uchun Full Disk Access kerak", "Safari needs Full Disk Access", "Для Safari нужен полный доступ к диску"),
-                      systemImage: "lock.shield").font(.caption).foregroundColor(Theme.orange)
+                      systemImage: "lock.shield").font(.system(size: 12.5)).foregroundColor(Theme.orange)
             }
 
             if model.scanning && model.browsers.isEmpty {
@@ -274,9 +274,9 @@ struct BrowsersView: View {
                 BottomBar {
                     VStack(alignment: .leading) {
                         Text(T("Tanlangan: \(Format.bytes(model.selectedSize))", "Selected: \(Format.bytes(model.selectedSize))",
-                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.headline)
+                               "Выбрано: \(Format.bytes(model.selectedSize))")).font(.system(size: 15.5, weight: .semibold))
                         Text(T("Ochiq brauzerlarga tegilmaydi", "Running browsers are skipped", "Открытые браузеры пропускаются"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     Button(T("Tozalash", "Clean", "Очистить")) {
@@ -310,10 +310,10 @@ struct BrowsersView: View {
                         Image(nsImage: IconCache.icon(url.path)).resizable().frame(width: 34, height: 34)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(b.def.name).font(.headline)
+                        Text(b.def.name).font(.system(size: 15.5, weight: .semibold))
                         if isRunning {
                             Label(T("Ochiq — tozalash uchun yoping", "Running — quit to clean", "Открыт — закройте для очистки"),
-                                  systemImage: "exclamationmark.circle").font(.caption).foregroundColor(Theme.orange)
+                                  systemImage: "exclamationmark.circle").font(.system(size: 12.5)).foregroundColor(Theme.orange)
                         }
                     }
                     Spacer()
@@ -327,8 +327,8 @@ struct BrowsersView: View {
                         if b.size(p) > 0 {
                             Toggle(isOn: Binding(get: { model.isOn(b.id, p) }, set: { model.set(b.id, p, $0) })) {
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text("\(p.title) · \(Format.bytes(b.size(p)))").font(.caption.weight(.semibold))
-                                    Text(p.hint).font(.caption2).foregroundStyle(.secondary)
+                                    Text("\(p.title) · \(Format.bytes(b.size(p)))").font(.system(size: 12.5, weight: .semibold))
+                                    Text(p.hint).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
                                 }
                             }
                             .toggleStyle(.checkbox)

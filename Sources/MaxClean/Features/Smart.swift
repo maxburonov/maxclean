@@ -330,14 +330,14 @@ struct SmartTipsCard: View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Image(systemName: "wand.and.stars").foregroundStyle(Theme.accentGradient)
-                    Text(T("Aqlli maslahatlar", "Smart Assistant", "Умный помощник")).font(.headline)
+                    Glyph(icon: "wand.and.stars", size: 17)
+                    Text(T("Aqlli maslahatlar", "Smart Assistant", "Умный помощник")).font(.system(size: 15.5, weight: .semibold))
                     Spacer()
                     if smart.analyzing {
                         ProgressView().controlSize(.small)
                     } else {
                         Text(T("Salomatlik: \(smart.score)/100", "Health: \(smart.score)/100", "Здоровье: \(smart.score)/100"))
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: 12.5, weight: .semibold))
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(Capsule().fill((smart.score >= 80 ? Theme.green : smart.score >= 50 ? Theme.orange : Theme.red).opacity(0.2)))
                             .foregroundColor(smart.score >= 80 ? Theme.green : smart.score >= 50 ? Theme.orange : Theme.red)
@@ -350,13 +350,13 @@ struct SmartTipsCard: View {
                 }
                 ForEach(smart.tips.prefix(5)) { tip in
                     HStack(spacing: 12) {
-                        ZStack {
-                            Circle().fill(color(tip.level).opacity(0.18)).frame(width: 34, height: 34)
-                            Image(systemName: tip.icon).foregroundColor(color(tip.level))
-                        }
+                        Badge(icon: tip.icon, size: 36)
+                            .overlay(alignment: .topTrailing) {
+                                if tip.level != .info { Circle().fill(color(tip.level)).frame(width: 8, height: 8).offset(x: 2, y: -2) }
+                            }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(tip.title).font(.subheadline.weight(.semibold))
-                            Text(tip.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            Text(tip.title).font(.system(size: 14.5, weight: .semibold))
+                            Text(tip.detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(2)
                         }
                         Spacer()
                         if let p = tip.panel {

@@ -18,7 +18,7 @@ enum Theme {
     static let card = Color.white.opacity(0.09)
     static let cardHover = Color.white.opacity(0.14)
     static let stroke = Color.white.opacity(0.20)
-    static let muted = Color(red: 0.92, green: 0.86, blue: 1.0).opacity(0.68)
+    static let muted = Color(red: 0.93, green: 0.88, blue: 1.0).opacity(0.80)
 
     static var background: some View {
         ZStack {
@@ -172,12 +172,12 @@ struct Ring: View {
                 VStack(spacing: 2) {
                     Text(value).font(.system(size: size * 0.15, weight: .light))
                         .lineLimit(1).minimumScaleFactor(0.6)
-                    Text("\(Int((progress * 100).rounded()))%").font(.caption).foregroundStyle(.secondary)
+                    Text("\(Int((progress * 100).rounded()))%").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                 }
                 .padding(.horizontal, lineWidth + 6)
             }
             .frame(width: size, height: size)
-            Text(title).font(.subheadline).foregroundStyle(.secondary)
+            Text(title).font(.system(size: 14)).foregroundStyle(Theme.muted)
         }
     }
 }
@@ -290,7 +290,7 @@ struct EmptyState: View {
                 Circle().fill(Color.white.opacity(0.06)).frame(width: 96, height: 96)
                 Image(systemName: icon).font(.system(size: 38, weight: .light)).foregroundStyle(Theme.muted)
             }
-            Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(text).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(40)
@@ -313,12 +313,12 @@ struct FileRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.name).lineLimit(1).truncationMode(.middle)
                 Text(entry.note ?? entry.url.deletingLastPathComponent().path)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
             }
             Spacer()
             if let hint = entry.hint {
                 Label(hint, systemImage: "lightbulb")
-                    .font(.caption2)
+                    .font(.system(size: 11.5))
                     .lineLimit(1)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color.white.opacity(0.12)))
@@ -326,7 +326,7 @@ struct FileRow: View {
                     .help(hint)
             }
             if showDate, entry.modified != nil {
-                Text(Format.relative(entry.modified)).font(.caption).foregroundStyle(.secondary)
+                Text(Format.relative(entry.modified)).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
             }
             Text(Format.bytes(entry.size)).font(.system(.body).weight(.medium))
                 .monospacedDigit().frame(width: 90, alignment: .trailing)
