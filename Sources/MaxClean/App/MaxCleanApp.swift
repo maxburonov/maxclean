@@ -807,6 +807,8 @@ struct HeroSection: View {
                     Sparkle(size: 11).offset(x: 215, y: 150).opacity(0.6)
                 }
                 .frame(width: 460, height: 420)
+                .scaleEffect(0.86)
+                .frame(width: 400, height: 370)
 
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
@@ -818,7 +820,8 @@ struct HeroSection: View {
                     }
                     .padding(.bottom, 22)
                     Text(T("Aqlli tekshiruv", "Smart Scan", "Умная проверка"))
-                        .font(.system(size: 52, weight: .light)).tracking(-0.6)
+                        .font(.system(size: 48, weight: .light)).tracking(-0.6)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     Text(T("Mac'ni bir bosishda tozalaydi, tezlashtiradi va himoya qiladi.",
                            "Cleans, speeds up and protects your Mac in one click.",
                            "Чистит, ускоряет и защищает Mac одним нажатием."))
@@ -837,10 +840,11 @@ struct HeroSection: View {
             }
             .frame(maxWidth: .infinity)
 
-            ZStack {
-                HStack(alignment: .bottom) {
+            HStack(alignment: .center) {
                     diskCard
-                    Spacer()
+                    Spacer(minLength: 16)
+                    BigScanButton(title: T("Tekshirish", "Scan", "Проверить"), busy: false, action: scan)
+                    Spacer(minLength: 16)
                     VStack(alignment: .trailing, spacing: 3) {
                         if let lastAuto {
                             Text(T("Oxirgi avto-tozalash: \(lastAuto)", "Last auto-clean: \(lastAuto)", "Последняя автоочистка: \(lastAuto)"))
@@ -848,10 +852,9 @@ struct HeroSection: View {
                         Text(T("Hech narsa so'ramasdan o'chirilmaydi", "Nothing is removed without asking", "Ничего не удаляется без спроса"))
                     }
                     .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
-                }
-                BigScanButton(title: T("Tekshirish", "Scan", "Проверить"), busy: false, action: scan)
+                    .frame(width: 220, alignment: .trailing)
             }
-            .frame(height: 200)
+            .frame(height: 210)
         }
     }
 
@@ -872,7 +875,7 @@ struct HeroSection: View {
             }.frame(height: 6)
         }
         .padding(16)
-        .frame(width: 300)
+        .frame(width: 240)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.glassFill))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
     }

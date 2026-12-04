@@ -473,12 +473,12 @@ struct JunkDonutHeader: View {
 
     var body: some View {
         let top = Array(categories.sorted { $0.total > $1.total }.prefix(7))
-        let sum = max(1, Double(top.reduce(0) { $0 + $1.total }))
+        let sum = Double(max(Int64(1), total))
         HStack(spacing: 34) {
             ZStack {
                 Circle().stroke(Color.white.opacity(0.08), lineWidth: 26)
                 ForEach(Array(top.enumerated()), id: \.offset) { i, c in
-                    let from = Double(top.prefix(i).reduce(0) { $0 + $1.total }) / sum
+                    let from = Double(top.prefix(i).reduce(Int64(0)) { $0 + $1.total }) / sum
                     let to = from + Double(c.total) / sum
                     Circle()
                         .trim(from: from, to: max(from, to - 0.006))
