@@ -207,7 +207,7 @@ struct Sidebar: View {
                             Text(g.title.uppercased())
                                 .font(.system(size: 10.5, weight: .semibold))
                                 .tracking(0.4)
-                                .foregroundStyle(.white.opacity(0.40))
+                                .foregroundStyle(Theme.muted.opacity(0.75))
                                 .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
                         }
                         ForEach(g.items) { p in
@@ -221,13 +221,7 @@ struct Sidebar: View {
                 .padding(.bottom, 14)
         }
         .frame(maxHeight: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(LinearGradient(colors: [Color.white.opacity(0.075), Color.white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-        )
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-            .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.18), Color.white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
+
     }
 
     func badge(for p: Panel) -> String? {
@@ -252,9 +246,9 @@ struct SidebarItem: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Badge(icon: panel.icon, color: panel.color, size: 24)
-                Text(panel.title).font(.system(size: 13, weight: selected ? .semibold : .regular))
-                    .foregroundColor(.white.opacity(selected ? 1 : 0.86))
+                Glyph(icon: panel.icon, size: 16).frame(width: 24)
+                Text(panel.title).font(.system(size: 14, weight: selected ? .semibold : .regular))
+                    .foregroundColor(.white.opacity(selected ? 1 : 0.88))
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if let badge {
@@ -265,16 +259,17 @@ struct SidebarItem: View {
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
+            .padding(.horizontal, 12).padding(.vertical, 8)
             .background {
                 if selected {
                     // Tanlov "pilyulasi" bo'limlar orasida silliq siljiydi
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(Color.white.opacity(0.12))
-                        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5))
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(LinearGradient(colors: [Color.white.opacity(0.17), Color.white.opacity(0.07)], startPoint: .top, endPoint: .bottom))
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 0.5))
+                        .shadow(color: Color(red: 0.08, green: 0, blue: 0.2).opacity(0.3), radius: 10, y: 4)
                         .matchedGeometryEffect(id: "selection", in: ns)
                 } else if hover {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.05))
+                    RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Color.white.opacity(0.06))
                 }
             }
             .contentShape(Rectangle())
@@ -384,8 +379,12 @@ struct DashboardView: View {
                     }
                 }
 
+                if scan.phase == .idle && !junk.justCleaned {
+                    HeroSection(memory: memory, junk: junk, lastAuto: smart.lastAuto) { scan.scan() }
+                        .fadeIn(0)
+                } else {
                 VStack(spacing: 8) {
-                    Text(headline).font(.system(size: 34, weight: .bold)).tracking(-0.8)
+                    Text(headline).font(.system(size: 40, weight: .light)).tracking(-0.8)
                         .id(headline)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     Text(subline).font(.system(size: 14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).numericTransition()
@@ -427,6 +426,7 @@ struct DashboardView: View {
                            "Корзину, старые файлы проектов и (если включено) снимки нельзя восстановить. Остальное — в Корзину или удаляется по настройкам."))
                 }
                 .fadeIn(0.05)
+                }
 
                 if scan.phase == .results {
                     SmartScanResults(go: go)
@@ -781,5 +781,179 @@ struct StatCard: View {
             }
             .frame(height: 96, alignment: .topLeading)
         }
+    }
+}
+
+
+// MARK: - Bosh sahifa: iMac sahnasi
+
+struct HeroSection: View {
+    @ObservedObject var memory: MemoryModel
+    @ObservedObject var junk: JunkModel
+    let lastAuto: String?
+    let scan: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(alignment: .center, spacing: 40) {
+                ZStack {
+                    // Yumshoq pushti soya
+                    Ellipse().fill(RadialGradient(colors: [Theme.orchid.opacity(0.45), .clear], center: .center, startRadius: 2, endRadius: 170))
+                        .frame(width: 340, height: 46).offset(y: 196).blur(radius: 6)
+                    IMacArt()
+                    Sparkle(size: 9).offset(x: -210, y: -150)
+                    Sparkle(size: 6).offset(x: 200, y: -120)
+                    Sparkle(size: 8).offset(x: -235, y: 120)
+                    Sparkle(size: 11).offset(x: 215, y: 150).opacity(0.6)
+                }
+                .frame(width: 460, height: 420)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        chip(Theme.green, T("RAM \(Int(memory.mem.fraction * 100))%", "RAM \(Int(memory.mem.fraction * 100))%", "RAM \(Int(memory.mem.fraction * 100))%"))
+                        chip(Theme.orchid, T("\(Format.bytes(memory.diskFree)) bo'sh", "\(Format.bytes(memory.diskFree)) free", "\(Format.bytes(memory.diskFree)) свободно"))
+                        if junk.scannedOnce && junk.total > 0 {
+                            chip(Theme.orange, T("\(Format.bytes(junk.total)) keraksiz", "\(Format.bytes(junk.total)) junk", "\(Format.bytes(junk.total)) мусора"))
+                        }
+                    }
+                    .padding(.bottom, 22)
+                    Text(T("Aqlli tekshiruv", "Smart Scan", "Умная проверка"))
+                        .font(.system(size: 52, weight: .light)).tracking(-0.6)
+                    Text(T("Mac'ni bir bosishda tozalaydi, tezlashtiradi va himoya qiladi.",
+                           "Cleans, speeds up and protects your Mac in one click.",
+                           "Чистит, ускоряет и защищает Mac одним нажатием."))
+                        .font(.system(size: 17)).foregroundStyle(Theme.muted).lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 12)
+                    VStack(alignment: .leading, spacing: 18) {
+                        feature("trash", T("Keraksiz fayllar", "Junk files", "Мусор"), T("Kesh, loglar, Savat", "Caches, logs, Trash", "Кэш, логи, Корзина"))
+                        feature("bolt.fill", T("Tezlikni oshirish", "Speed up", "Ускорение"), T("RAM va fon jarayonlari", "RAM and background processes", "RAM и фоновые процессы"))
+                        feature("checkmark.shield.fill", T("Xavfsizlik tekshiruvi", "Security check", "Проверка безопасности"),
+                                T("Shubhali agentlar", "Suspicious agents", "Подозрительные агенты"))
+                    }
+                    .padding(.top, 30)
+                }
+                .frame(maxWidth: 440, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity)
+
+            ZStack {
+                HStack(alignment: .bottom) {
+                    diskCard
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 3) {
+                        if let lastAuto {
+                            Text(T("Oxirgi avto-tozalash: \(lastAuto)", "Last auto-clean: \(lastAuto)", "Последняя автоочистка: \(lastAuto)"))
+                        }
+                        Text(T("Hech narsa so'ramasdan o'chirilmaydi", "Nothing is removed without asking", "Ничего не удаляется без спроса"))
+                    }
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                }
+                BigScanButton(title: T("Tekshirish", "Scan", "Проверить"), busy: false, action: scan)
+            }
+            .frame(height: 200)
+        }
+    }
+
+    var diskCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Macintosh HD").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Text(T("\(Format.bytes(memory.diskFree)) bo'sh", "\(Format.bytes(memory.diskFree)) free", "\(Format.bytes(memory.diskFree)) свободно"))
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.15))
+                    Capsule().fill(LinearGradient(colors: [.white, Theme.orchid], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(4, g.size.width * memory.diskFraction))
+                }
+            }.frame(height: 6)
+        }
+        .padding(16)
+        .frame(width: 300)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.glassFill))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
+    }
+
+    func chip(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 7) {
+            Circle().fill(c).frame(width: 7, height: 7)
+            Text(t).font(.system(size: 12.5)).lineLimit(1)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(Capsule().fill(Theme.glassFill))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.25), lineWidth: 0.5))
+    }
+
+    func feature(_ icon: String, _ t: String, _ sub: String) -> some View {
+        HStack(spacing: 16) {
+            Badge(icon: icon, size: 42)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t).font(.system(size: 17, weight: .medium))
+                Text(sub).font(.system(size: 13)).foregroundStyle(Theme.muted)
+            }
+        }
+    }
+}
+
+/// Yaltiroq 3D iMac — Max Clean belgisi
+struct IMacArt: View {
+    func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 36, style: .continuous)
+                    .fill(LinearGradient(colors: [c(0.96, 0.82, 1.0), c(0.91, 0.47, 0.98), c(0.75, 0.15, 0.83), c(0.53, 0.10, 0.56)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.08), c(0.47, 0, 0.55).opacity(0.25)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .padding(EdgeInsets(top: 20, leading: 20, bottom: 50, trailing: 20))
+                VStack(spacing: 6) {
+                    Text("MAX").font(.system(size: 52, weight: .black)).tracking(7)
+                    Text("CLEAN").font(.system(size: 22, weight: .bold)).tracking(12).opacity(0.92)
+                }
+                .foregroundColor(.white)
+                .shadow(color: c(0.35, 0, 0.45).opacity(0.5), radius: 12, y: 4)
+                .offset(y: -14)
+            }
+            .frame(width: 430, height: 280)
+            .overlay(RoundedRectangle(cornerRadius: 36, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.0)], startPoint: .top, endPoint: .center), lineWidth: 2))
+            .shadow(color: c(0.31, 0, 0.47).opacity(0.55), radius: 40, y: 28)
+            .rotation3DEffect(.degrees(9), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
+
+            Trapezoid()
+                .fill(LinearGradient(colors: [c(0.91, 0.89, 0.96), c(0.73, 0.68, 0.83)], startPoint: .top, endPoint: .bottom))
+                .frame(width: 110, height: 78)
+            Capsule()
+                .fill(LinearGradient(colors: [c(0.95, 0.94, 0.98), c(0.66, 0.61, 0.78)], startPoint: .top, endPoint: .bottom))
+                .frame(width: 170, height: 12)
+                .shadow(color: c(0.16, 0, 0.27).opacity(0.5), radius: 14, y: 12)
+        }
+    }
+}
+
+struct Trapezoid: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + r.width * 0.12, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - r.width * 0.12, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct Sparkle: View {
+    var size: CGFloat = 8
+    var body: some View {
+        Circle()
+            .fill(RadialGradient(colors: [.white.opacity(0.95), Theme.orchid.opacity(0)], center: .center, startRadius: 0, endRadius: size))
+            .frame(width: size * 2, height: size * 2)
     }
 }

@@ -2,46 +2,69 @@ import SwiftUI
 import AppKit
 
 enum Theme {
-    // Premium grafit fon — rang faqat urg'u uchun
-    static let bgTop = Color(red: 0.090, green: 0.090, blue: 0.112)
-    static let bgMid = Color(red: 0.066, green: 0.066, blue: 0.084)
-    static let bgBottom = Color(red: 0.047, green: 0.047, blue: 0.060)
-    static let sidebar = Color.white.opacity(0.045)
-    static let accent = Color(red: 0.24, green: 0.55, blue: 1.0)      // Max Clean ko'k
-    static let accent2 = Color(red: 0.22, green: 0.84, blue: 0.91)    // firuza
-    static let green = Color(red: 0.19, green: 0.82, blue: 0.35)      // macOS yashil
-    static let orange = Color(red: 1.0, green: 0.62, blue: 0.04)
-    static let red = Color(red: 1.0, green: 0.27, blue: 0.23)
-    static let ink = Color(red: 0.07, green: 0.07, blue: 0.08)
-    static let card = Color.white.opacity(0.055)
-    static let cardHover = Color.white.opacity(0.085)
-    static let stroke = Color.white.opacity(0.09)
-    static let muted = Color.white.opacity(0.56)
+    // Max Clean: chuqur binafsha — hamma narsa bitta rang oilasida
+    static let bgTop = Color(red: 0.29, green: 0.10, blue: 0.55)
+    static let bgMid = Color(red: 0.165, green: 0.06, blue: 0.37)
+    static let bgBottom = Color(red: 0.086, green: 0.03, blue: 0.25)
+    static let sidebar = Color.clear
+    static let accent = Color(red: 0.75, green: 0.15, blue: 0.83)     // fuksiya
+    static let accent2 = Color(red: 0.86, green: 0.15, blue: 0.47)    // pushti
+    static let lavender = Color(red: 0.77, green: 0.71, blue: 0.99)
+    static let orchid = Color(red: 0.94, green: 0.67, blue: 0.99)
+    static let green = Color(red: 0.53, green: 0.94, blue: 0.67)
+    static let orange = Color(red: 0.99, green: 0.83, blue: 0.45)
+    static let red = Color(red: 1.0, green: 0.45, blue: 0.55)
+    static let ink = Color(red: 0.23, green: 0.03, blue: 0.39)
+    static let card = Color.white.opacity(0.09)
+    static let cardHover = Color.white.opacity(0.14)
+    static let stroke = Color.white.opacity(0.20)
+    static let muted = Color(red: 0.92, green: 0.86, blue: 1.0).opacity(0.68)
 
     static var background: some View {
         ZStack {
-            LinearGradient(colors: [bgTop, bgMid, bgBottom], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [accent.opacity(0.10), .clear], center: .topTrailing, startRadius: 10, endRadius: 700)
+            LinearGradient(colors: [bgTop, bgMid, bgBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [Color(red: 0.48, green: 0.18, blue: 0.72).opacity(0.9), .clear], center: .topTrailing, startRadius: 10, endRadius: 700)
+            RadialGradient(colors: [Color(red: 0.17, green: 0.06, blue: 0.39).opacity(0.9), .clear], center: .bottomLeading, startRadius: 10, endRadius: 600)
         }
     }
 
     static var accentGradient: LinearGradient {
-        LinearGradient(colors: [accent, accent2], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: [accent, accent2], startPoint: .leading, endPoint: .trailing)
+    }
+
+    /// Belgilar uchun: oqdan lavandaga
+    static var glyphGradient: LinearGradient {
+        LinearGradient(colors: [.white, lavender], startPoint: .top, endPoint: .bottom)
+    }
+
+    static var glassFill: LinearGradient {
+        LinearGradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.05)], startPoint: .top, endPoint: .bottom)
     }
 }
 
-/// macOS 26 uslubidagi tekis rangli belgi
+/// Bir rangli yumshoq belgi (oq → lavanda)
+struct Glyph: View {
+    let icon: String
+    var size: CGFloat = 18
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(Theme.glyphGradient)
+            .shadow(color: Color(red: 0.12, green: 0, blue: 0.24).opacity(0.5), radius: 2, y: 1)
+    }
+}
+
+/// Shisha kvadrat ichidagi belgi (rang parametri moslik uchun qoldirilgan)
 struct Badge: View {
     let icon: String
-    let color: Color
+    var color: Color = .clear
     var size: CGFloat = 24
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-            .fill(color)
+        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+            .fill(Theme.glassFill)
+            .overlay(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 0.5))
             .frame(width: size, height: size)
-            .overlay(Image(systemName: icon)
-                .font(.system(size: size * 0.5, weight: .semibold))
-                .foregroundStyle(.white))
+            .overlay(Glyph(icon: icon, size: size * 0.46))
     }
 }
 
@@ -56,23 +79,25 @@ struct Card<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.card))
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.glassFill))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
+            .shadow(color: Color(red: 0.08, green: 0, blue: 0.2).opacity(0.3), radius: 20, y: 10)
     }
 }
 
-/// Asosiy tugma: oq kapsula, to'q matn (macOS 26)
+/// Asosiy tugma: fuksiya → pushti kapsula, yorug'lik bilan
 struct GlowButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13.5, weight: .semibold))
-            .foregroundColor(Theme.ink)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundColor(.white)
             .lineLimit(1)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 9)
-            .background(Capsule().fill(Color.white.opacity(configuration.isPressed ? 0.82 : 0.96)))
-            .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 11)
+            .background(Capsule().fill(Theme.accentGradient))
+            .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .shadow(color: Theme.accent2.opacity(enabled ? 0.45 : 0), radius: configuration.isPressed ? 6 : 16, y: 6)
             .opacity(enabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -88,8 +113,8 @@ struct GhostButtonStyle: ButtonStyle {
             .lineLimit(1)
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
-            .background(Capsule().fill(Color.white.opacity(configuration.isPressed ? 0.16 : 0.09)))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+            .background(Capsule().fill(Color.white.opacity(configuration.isPressed ? 0.20 : 0.11)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.25), lineWidth: 0.5))
             .opacity(enabled ? 1 : 0.4)
     }
 }
@@ -108,9 +133,9 @@ struct PageHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            Badge(icon: icon, color: color, size: 52)
+            Badge(icon: icon, size: 52)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 28, weight: .bold)).tracking(-0.6)
+                Text(title).font(.system(size: 32, weight: .light)).tracking(-0.5)
                 Text(subtitle).font(.system(size: 13.5)).foregroundStyle(Theme.muted).lineLimit(2)
             }
             Spacer()
@@ -140,11 +165,12 @@ struct Ring: View {
                 Circle().stroke(Color.white.opacity(0.08), lineWidth: lineWidth)
                 Circle()
                     .trim(from: 0, to: max(0.001, min(progress, 1)))
-                    .stroke(warn ? Theme.orange : Theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .stroke(warn ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(LinearGradient(colors: [Theme.orchid, .white], startPoint: .leading, endPoint: .trailing)),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.6), value: progress)
                 VStack(spacing: 2) {
-                    Text(value).font(.system(size: size * 0.13, weight: .bold))
+                    Text(value).font(.system(size: size * 0.15, weight: .light))
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Text("\(Int((progress * 100).rounded()))%").font(.caption).foregroundStyle(.secondary)
                 }
@@ -175,24 +201,25 @@ struct BigScanButton: View {
                     .rotationEffect(.degrees(spin ? 360 : 0))
                     .opacity(hover ? 1 : 0)
                 Circle()
-                    .stroke(Theme.accent.opacity(0.5), lineWidth: 1.5)
+                    .stroke(Theme.orchid.opacity(0.6), lineWidth: 1.5)
                     .frame(width: 196, height: 196)
                     .scaleEffect(pulse ? 1.12 : 0.96)
                     .opacity(pulse ? 0 : 0.7)
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
-                    .frame(width: 178, height: 178)
+                    .strokeBorder(Color.white.opacity(0.35), lineWidth: 1.5)
+                    .background(Circle().fill(Color.white.opacity(0.10)))
+                    .frame(width: 172, height: 172)
                 Circle()
-                    .fill(RadialGradient(colors: [Color(red: 0.45, green: 0.70, blue: 1.0), Theme.accent, Color(red: 0.13, green: 0.36, blue: 0.86)],
+                    .fill(RadialGradient(colors: [Color(red: 0.91, green: 0.47, blue: 0.98), Theme.accent, Color(red: 0.53, green: 0.10, blue: 0.56)],
                                          center: UnitPoint(x: 0.5, y: 0.28), startRadius: 4, endRadius: 110))
                     .frame(width: 156, height: 156)
                     .overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.05)],
                                                                   startPoint: .top, endPoint: .bottom), lineWidth: 1))
-                    .shadow(color: Theme.accent.opacity(hover ? 0.55 : 0.35), radius: hover ? 34 : 24, y: 10)
+                    .shadow(color: Color(red: 0.85, green: 0.27, blue: 0.94).opacity(hover ? 0.75 : 0.55), radius: hover ? 40 : 30, y: 12)
                 if busy {
                     ProgressView().controlSize(.large).tint(.white)
                 } else {
-                    Text(title).font(.system(size: 19, weight: .semibold)).foregroundColor(.white)
+                    Text(title).font(.system(size: 21, weight: .medium)).foregroundColor(.white)
                 }
             }
             .scaleEffect(hover ? 1.03 : 1)
@@ -225,7 +252,7 @@ struct ScanProgressRing: View {
             Circle().stroke(Color.white.opacity(0.08), lineWidth: 10)
             Circle()
                 .trim(from: 0, to: max(0.02, progress))
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                .stroke(LinearGradient(colors: [Theme.orchid, .white], startPoint: .leading, endPoint: .trailing), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeInOut(duration: 0.3), value: progress)
             Circle()
@@ -234,7 +261,7 @@ struct ScanProgressRing: View {
                 .frame(width: 196, height: 196)
                 .rotationEffect(.degrees(spin ? 360 : 0))
             Text("\(Int(progress * 100))%")
-                .font(.system(size: 34, weight: .bold))
+                .font(.system(size: 34, weight: .light))
         }
         .frame(width: 170, height: 170)
         .onAppear { withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) { spin = true } }
@@ -247,7 +274,7 @@ struct SizeBar: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.07))
-                Capsule().fill(Theme.accent).frame(width: max(4, g.size.width * min(max(fraction, 0), 1)))
+                Capsule().fill(LinearGradient(colors: [Theme.orchid, .white], startPoint: .leading, endPoint: .trailing)).frame(width: max(4, g.size.width * min(max(fraction, 0), 1)))
             }
         }
         .frame(height: 6)
@@ -294,8 +321,8 @@ struct FileRow: View {
                     .font(.caption2)
                     .lineLimit(1)
                     .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(Theme.accent.opacity(0.15)))
-                    .foregroundColor(Theme.accent)
+                    .background(Capsule().fill(Color.white.opacity(0.12)))
+                    .foregroundColor(Theme.orchid)
                     .help(hint)
             }
             if showDate, entry.modified != nil {
@@ -356,7 +383,7 @@ struct HoverTile<Content: View>: View {
         Button(action: action) {
             content
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(hover ? Theme.cardHover : Theme.card))
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(hover ? AnyShapeStyle(Theme.cardHover) : AnyShapeStyle(Theme.glassFill)))
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(hover ? Color.white.opacity(0.22) : Theme.stroke, lineWidth: 0.5))
                 .scaleEffect(hover ? 1.015 : 1)
@@ -391,11 +418,10 @@ struct AnimatedBackground: View {
         let o2 = CGSize(width: (move ? -260 : -110) * k, height: (move ? 240 : 110) * k)
         let o3 = CGSize(width: (move ? 60 : -90) * k, height: (move ? 80 : 220) * k)
         return ZStack {
-            LinearGradient(colors: [Theme.bgTop, Theme.bgMid, Theme.bgBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
-            // Blur o'rniga radial gradient — ko'rinishi bir xil, chizish deyarli bepul
-            glow(Theme.accent.opacity(0.11), 820).offset(o1)
-            glow(Theme.accent2.opacity(0.05), 700).offset(o2)
-            glow(Color(red: 0.42, green: 0.36, blue: 1.0).opacity(0.04), 560).offset(o3)
+            Theme.background
+            glow(Color(red: 0.48, green: 0.18, blue: 0.72).opacity(0.45), 820).offset(o1)
+            glow(Color(red: 0.86, green: 0.15, blue: 0.47).opacity(0.10), 700).offset(o2)
+            glow(Color(red: 0.20, green: 0.07, blue: 0.45).opacity(0.5), 560).offset(o3)
         }
         .clipped()
         .ignoresSafeArea()
@@ -448,7 +474,7 @@ struct SuccessBurst: View {
         ZStack {
             ForEach(0..<16, id: \.self) { i in
                 Circle()
-                    .fill(i % 2 == 0 ? Theme.accent : Theme.accent2)
+                    .fill(i % 2 == 0 ? Theme.orchid : Color.white)
                     .frame(width: i % 3 == 0 ? 10 : 7, height: i % 3 == 0 ? 10 : 7)
                     .offset(y: go ? -(100 + CGFloat(i % 4) * 14) : 0)
                     .rotationEffect(.degrees(Double(i) / 16 * 360))
