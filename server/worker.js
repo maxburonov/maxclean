@@ -69,7 +69,66 @@ async function log(env, type, key, extra = {}) {
   await env.DB.put("log", JSON.stringify(list.slice(0, 300)));
 }
 
-const authed = (req, env) => env.ADMIN_TOKEN && (req.headers.get("authorization") || "").trim() === `Bearer ${String(env.ADMIN_TOKEN).trim()}`;
+// ---------- Admin xavfsizligi: parol + 2FA (TOTP) + sessiya + urinishlar cheklovi ----------
+function safeEq(a, b) {
+  const x = enc.encode(String(a)), y = enc.encode(String(b));
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0);
+  return d === 0;
+}
+const passOK = (env, pw) => !!env.ADMIN_TOKEN && safeEq(String(pw || "").trim(), String(env.ADMIN_TOKEN).trim());
+const bearer = (req) => (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+const ipOf = (req) => req.headers.get("cf-connecting-ip") || "?";
+
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function b32enc(bytes) {
+  let bits = 0, val = 0, out = "";
+  for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+function b32dec(s) {
+  let bits = 0, val = 0; const out = [];
+  for (const c of s.replace(/[^A-Z2-7]/g, "")) { val = (val << 5) | B32.indexOf(c); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  return new Uint8Array(out);
+}
+async function hotp(secret, counter) {
+  const key = await crypto.subtle.importKey("raw", b32dec(secret), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const msg = new Uint8Array(8); let c = counter;
+  for (let i = 7; i >= 0; i--) { msg[i] = c & 255; c = Math.floor(c / 256); }
+  const h = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+  const o = h[19] & 15;
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(n % 1000000).padStart(6, "0");
+}
+/** To'g'ri bo'lsa ishlatilgan qadam raqami, aks holda -1. Bir kod ikki marta ishlamaydi. */
+async function totpCheck(secret, code, last) {
+  code = String(code || "").replace(/\D/g, "");
+  if (code.length !== 6) return -1;
+  const t = Math.floor(now() / 30000);
+  for (const w of [0, -1, 1]) {
+    const c = t + w;
+    if (c > (last || 0) && safeEq(await hotp(secret, c), code)) return c;
+  }
+  return -1;
+}
+async function tooMany(env, ip) {
+  const a = Number(await env.DB.get(`rl:${ip}`)) || 0;
+  return a >= 5;
+}
+async function failed(env, ip) {
+  await env.DB.put(`rl:${ip}`, String((Number(await env.DB.get(`rl:${ip}`)) || 0) + 1), { expirationTtl: 900 });
+}
+async function newSession(env, ip) {
+  const tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  await env.DB.put(`sess:${tok}`, JSON.stringify({ ip, at: now() }), { expirationTtl: 12 * 3600 });
+  await env.DB.delete(`rl:${ip}`);
+  return tok;
+}
+async function sessionOK(req, env) {
+  const t = bearer(req);
+  return /^[0-9a-f]{64}$/.test(t) && !!(await env.DB.get(`sess:${t}`));
+}
 async function readJSON(req) { try { return await req.json(); } catch { return {}; } }
 
 async function allKeys(env) {
@@ -103,7 +162,7 @@ export default {
     const url = new URL(req.url);
     const p = url.pathname;
 
-    if (req.method === "OPTIONS") {
+    if (req.method === "OPTIONS" && p.startsWith("/v1/")) {
       return new Response(null, { headers: {
         "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization",
         "access-control-allow-methods": "GET, POST" } });
@@ -159,10 +218,51 @@ export default {
         "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'" } });
     }
     if (!p.startsWith("/admin/api/")) return json({ error: "not-found" }, 404);
-    if (!authed(req, env)) return json({ error: "unauthorized" }, 401);
     const a = p.slice("/admin/api/".length);
     const body = req.method === "POST" ? await readJSON(req) : {};
+    const ip = ipOf(req);
 
+    // GitHub Actions uchun: faqat ochiq kalitni qaytaradi (hech narsa o'zgartirmaydi)
+    if (a === "setup" && !/^[0-9a-f]{64}$/.test(bearer(req))) {
+      if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
+      if (!passOK(env, bearer(req))) { await failed(env, ip); return json({ error: "unauthorized" }, 401); }
+      return json({ publicKey: await setup(env) });
+    }
+
+    if (a === "login" && req.method === "POST") {
+      if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
+      if (!passOK(env, body.password)) { await failed(env, ip); await log(env, "login-fail", "admin", { host: ip }); return json({ error: "bad" }, 401); }
+      const t = await env.DB.get("cfg:totp", "json");
+      if (!t) {
+        // 2FA hali yoqilmagan — yangi maxfiy kalit beramiz, tasdiqlangandan keyin kuchga kiradi
+        let pend = await env.DB.get("cfg:totp_pending");
+        if (!pend) { pend = b32enc(crypto.getRandomValues(new Uint8Array(20))); await env.DB.put("cfg:totp_pending", pend, { expirationTtl: 1800 }); }
+        const uri = `otpauth://totp/Max%20kalitlar:admin?secret=${pend}&issuer=Max%20kalitlar&algorithm=SHA1&digits=6&period=30`;
+        return json({ setup2fa: true, secret: pend, uri });
+      }
+      const c = await totpCheck(t.secret, body.code, t.last);
+      if (c < 0) { await failed(env, ip); await log(env, "login-fail", "admin (kod)", { host: ip }); return json({ error: "code" }, 401); }
+      t.last = c; await env.DB.put("cfg:totp", JSON.stringify(t));
+      await log(env, "login", "admin", { host: ip });
+      return json({ session: await newSession(env, ip) });
+    }
+
+    if (a === "2fa-enable" && req.method === "POST") {
+      if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
+      if (!passOK(env, body.password)) { await failed(env, ip); return json({ error: "bad" }, 401); }
+      if (await env.DB.get("cfg:totp")) return json({ error: "already" }, 409);
+      const pend = await env.DB.get("cfg:totp_pending");
+      const c = pend ? await totpCheck(pend, body.code, 0) : -1;
+      if (c < 0) { await failed(env, ip); return json({ error: "code" }, 401); }
+      await env.DB.put("cfg:totp", JSON.stringify({ secret: pend, last: c, at: now() }));
+      await env.DB.delete("cfg:totp_pending");
+      await log(env, "2fa-on", "admin", { host: ip });
+      return json({ session: await newSession(env, ip) });
+    }
+
+    if (!(await sessionOK(req, env))) return json({ error: "unauthorized" }, 401);
+
+    if (a === "logout") { await env.DB.delete(`sess:${bearer(req)}`); return json({ ok: true }); }
     if (a === "setup") return json({ publicKey: await setup(env) });
     if (a === "keys" && req.method === "GET") return json({ keys: await allKeys(env) });
     if (a === "log") return json({ log: (await env.DB.get("log", "json")) || [] });
@@ -234,7 +334,14 @@ button{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
 </style></head><body><main>
 <div class="top"><h1>Max kalitlar</h1><div class="sp"></div><button class="b2" id="out" style="display:none" onclick="logout()">Chiqish</button></div>
-<div class="g" id="login"><div class="row"><input id="tok" type="password" placeholder="Admin paroli" onkeydown="if(event.key=='Enter')save()"><button onclick="save()">Kirish</button></div><div id="lerr" style="color:#ff6b6b;margin-top:10px;display:none">Parol noto'g'ri. GitHub'dagi MAX_ADMIN_TOKEN bilan bir xil bo'lishi kerak.</div></div>
+<div class="g" id="login"><div class="row"><input id="tok" type="password" placeholder="Admin paroli" autocomplete="current-password" onkeydown="if(event.key=='Enter')save()"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="2FA kodi (6 raqam)" style="max-width:200px" onkeydown="if(event.key=='Enter')save()"><button onclick="save()">Kirish</button></div>
+<div id="tfa" style="display:none;margin-top:16px;line-height:1.6">
+<b>Ikki bosqichli himoyani yoqing</b><br>
+<span class="m">1) Telefondagi Google Authenticator / Authy'da yoki Mac'dagi «Parollar» ilovasida yangi kod qo'shing va shu kalitni kiriting:</span><br>
+<span class="k" id="tsec" style="font-size:18px;letter-spacing:2px" onclick="copy(this.dataset.s,'Kalit nusxalandi')"></span>
+<a id="turi" class="b2" style="margin-left:10px;text-decoration:none;display:inline-block">Mac «Parollar»ga qo'shish</a><br>
+<span class="m">2) Ilova ko'rsatgan 6 xonali kodni yuqoridagi «2FA kodi» maydoniga yozib, «Kirish»ni bosing.</span></div>
+<div id="lerr" style="color:#ff6b6b;margin-top:10px;display:none"></div></div>
 <div id="app" style="display:none">
  <div class="stats" id="stats"></div>
  <div class="g"><div class="row">
@@ -260,12 +367,22 @@ button{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:
 </main><script>
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 let KEYS=[],PROD={},DL={},TAB="all";
-const H=()=>({authorization:"Bearer "+localStorage.t,"content-type":"application/json"});
+try{localStorage.removeItem("t")}catch(e){}
+const H=()=>({authorization:"Bearer "+sessionStorage.t,"content-type":"application/json"});
 function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1600)}
-function save(){localStorage.t=document.getElementById("tok").value.trim();init()}
-function logout(){localStorage.removeItem("t");location.reload()}
-async function api(p,b){const r=await fetch("/admin/api/"+p,{method:b?"POST":"GET",headers:H(),body:b?JSON.stringify(b):undefined});if(r.status==401){localStorage.removeItem("t");login.style.display="";app.style.display="none";out.style.display="none";lerr.style.display="block";throw new Error("401")}return r.json()}
-async function init(){if(!localStorage.t)return;
+let SETUP=false;
+function lerrShow(t){lerr.textContent=t;lerr.style.display="block"}
+async function save(){const pw=tok.value.trim(),c=code.value.replace(/\\D/g,"");if(!pw)return;
+ if((SETUP||tfa.dataset.n)&&c.length!=6){lerrShow("6 xonali kodni kiriting");return}
+ const r=await fetch("/admin/api/"+(SETUP?"2fa-enable":"login"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw,code:c})});
+ const j=await r.json().catch(()=>({}));
+ if(j.session){sessionStorage.t=j.session;tok.value="";code.value="";init();return}
+ if(j.setup2fa){SETUP=true;tsec.textContent=j.secret.replace(/(.{4})/g,"$1 ").trim();tsec.dataset.s=j.secret;turi.href=j.uri;tfa.style.display="block";lerr.style.display="none";code.focus();return}
+ if(j.error=="code")tfa.dataset.n="1";code.value="";
+ lerrShow({bad:"Parol noto'g'ri.",code:"2FA kodi noto'g'ri yoki eskirgan. Ilovadagi yangi kodni kiriting.",locked:"Juda ko'p noto'g'ri urinish. 15 daqiqadan keyin qayta urinib ko'ring.",already:"2FA allaqachon yoqilgan. Sahifani yangilang."}[j.error]||"Kirib bo'lmadi.")}
+async function logout(){try{await fetch("/admin/api/logout",{method:"POST",headers:H()})}catch(e){}sessionStorage.removeItem("t");location.reload()}
+async function api(p,b){const r=await fetch("/admin/api/"+p,{method:b?"POST":"GET",headers:H(),body:b?JSON.stringify(b):undefined});if(r.status==401){sessionStorage.removeItem("t");login.style.display="";app.style.display="none";out.style.display="none";lerrShow("Sessiya tugadi, qayta kiring.");throw new Error("401")}return r.json()}
+async function init(){if(!sessionStorage.t)return;
  try{await api("setup",{})}catch(e){return}
  lerr.style.display="none";login.style.display="none";app.style.display="block";out.style.display="";const pr=await api("products");PROD=pr.products;DL=pr.download||{};
  prod.innerHTML=Object.entries(PROD).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join("");
@@ -285,7 +402,7 @@ async function act(a,k,extra){const map={revoke:k+" bekor qilinsinmi?",reset:"Ba
 function editKey(k){const x=KEYS.find(y=>y.key==k);const n=prompt("Kimga:",x.note||"");if(n===null)return;const m=prompt("Nechta Mac (1–10):",x.max);if(m===null)return;
  const dd=prompt("Muddat necha kun (0 = muddatsiz, bugundan boshlab):",x.expires?Math.max(0,Math.ceil((x.expires-Date.now())/86400000)):0);if(dd===null)return;act("update",k,{note:n,max:m,days:dd})}
 async function load(){const j=await api("keys");KEYS=j.keys||[];stats();render();const l=await api("log");
- const names={activated:"faollashtirildi",rejected:"rad etildi (boshqa Mac)",created:"yaratildi",revoke:"bekor qilindi",restore:"tiklandi",reset:"Mac'lar bo'shatildi",unbind:"Mac olib tashlandi",update:"o'zgartirildi",deleted:"o'chirildi"};
+ const names={login:"admin kirdi","login-fail":"⚠️ admin kirishda xato","2fa-on":"2FA yoqildi",activated:"faollashtirildi",rejected:"rad etildi (boshqa Mac)",created:"yaratildi",revoke:"bekor qilindi",restore:"tiklandi",reset:"Mac'lar bo'shatildi",unbind:"Mac olib tashlandi",update:"o'zgartirildi",deleted:"o'chirildi"};
  document.getElementById("log").innerHTML=(l.log||[]).slice(0,25).map(e=>'<div class="lg"><span style="min-width:110px">'+ago(e.at)+'</span><span>'+esc(e.key)+' — '+esc(names[e.type]||e.type)+(e.host?' · '+esc(e.host):'')+'</span></div>').join("")||"Hali faoliyat yo'q"}
 function stats(){const c={all:KEYS.length,ok:0,wait:0,no:0};KEYS.forEach(x=>c[status(x)[0]]++);
  document.getElementById("stats").innerHTML=[["Jami kalit",c.all],["Faol",c.ok],["Ishlatilmagan",c.wait],["Bekor / muddati o'tgan",c.no]].map(s=>'<div class="g st"><b>'+s[1]+'</b><span>'+s[0]+'</span></div>').join("");

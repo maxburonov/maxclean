@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths: ["server/**", ".github/workflows/license-server.yml"]
   workflow_dispatch:
+    inputs:
+      reset_2fa:
+        description: "2FA'ni o'chirish (telefon yo'qolsa) — keyingi kirishda qayta yoqiladi"
+        type: boolean
+        default: false
 
 jobs:
   deploy:
@@ -49,6 +54,12 @@ jobs:
           fi
           [ -n "$ID" ] || { echo "::error::KV yaratib bo'lmadi"; exit 1; }
           sed -i "s/__KV_ID__/$ID/" wrangler.toml
+          if [ "${{ inputs.reset_2fa }}" = "true" ]; then
+            wrangler kv key delete --namespace-id "$ID" "cfg:totp" || true
+            wrangler kv key delete --namespace-id "$ID" "cfg:totp_pending" || true
+            wrangler kv key list --namespace-id "$ID" --prefix "sess:" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{JSON.parse(s).forEach(k=>console.log(k.name))}catch(e){}})' | while read -r K; do wrangler kv key delete --namespace-id "$ID" "$K" || true; done
+            echo "2FA o'chirildi, barcha sessiyalar yopildi"
+          fi
 
       - name: Deploy
         working-directory: server
