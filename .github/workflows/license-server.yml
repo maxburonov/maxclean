@@ -33,18 +33,6 @@ jobs:
           curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=50" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);(j.result||[]).forEach(a=>console.log("  ",a.id,a.name));if(!j.success)console.log(JSON.stringify(j.errors))})'
           echo "Account ID uzunligi: ${#CLOUDFLARE_ACCOUNT_ID} (32 bo'lishi kerak)"
 
-      - name: Qisqa manzil (workers.dev subdomeni)
-        run: |
-          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
-          CUR="$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result.subdomain||"")}catch(e){console.log("")}})')"
-          echo "Hozirgi: $CUR"
-          for want in maxapps maxkalit maxsoft; do
-            [ "$CUR" = "$want" ] && break
-            R="$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "content-type: application/json" -d "{\"subdomain\":\"$want\"}" "$API")"
-            echo "$want → $R" | head -c 300; echo
-            echo "$R" | grep -q '"success":true' && break
-          done
-
       - name: Wrangler
         run: npm i -g wrangler@3
 
