@@ -8,7 +8,7 @@ import IOKit
 enum LicenseConfig {
     static let product = "maxclean"
     // Kodga joylangan — Info.plist'ni o'zgartirib aylanib o'tib bo'lmaydi
-    static let server = "https://max-license.mamurshox-uz.workers.dev"
+    static let server = "https://kalit.maxsoft.workers.dev"
     static let publicKey = "kWVgG3aJeIiGqN+WNHz2C4P9+ZbK5gIn/AqJhy5SLLY="
     static let enabled = true
 }
@@ -19,6 +19,9 @@ struct LicensePayload: Codable, Equatable {
     let m: String      // Mac raqami (xesh)
     let n: String      // kimga
     let t: Int         // berilgan vaqt
+    let e: Int?        // muddat tugashi (sekund), 0 yoki yo'q — muddatsiz
+
+    var isExpired: Bool { (e ?? 0) > 0 && Date().timeIntervalSince1970 > Double(e ?? 0) }
 }
 
 enum LicenseCore {
@@ -70,28 +73,57 @@ final class LicenseModel: ObservableObject {
     @Published var busy = false
     @Published var error: String?
 
-    var isValid: Bool { !LicenseConfig.enabled || payload != nil }
+    var isValid: Bool { !LicenseConfig.enabled || (payload.map { !$0.isExpired } ?? false) }
 
     private var timer: Timer?
 
     private init() {
         if let s = LicenseCore.load() { payload = LicenseCore.verify(s) }
+        if payload?.isExpired == true {
+            error = LicenseModel.message("expired")
+            DispatchQueue.main.async { LicenseModel.shared.recheckIfNeeded(force: true) }
+        }
         // Uzoq ochiq turgan ilova ham vaqti-vaqti bilan tekshirsin
         let t = Timer(timeInterval: 12 * 3600, repeats: true) { _ in
-            Task { @MainActor in LicenseModel.shared.recheckIfNeeded() }
+            Task { @MainActor in LicenseModel.shared.tick() }
         }
         t.tolerance = 600
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        scheduleExpiry()
     }
 
-    func activate(_ key: String) {
+    private var expiryTimer: Timer?
+
+    /// Muddat tugaganda ekran darhol yangilansin
+    private func scheduleExpiry() {
+        expiryTimer?.invalidate()
+        guard let e = payload?.e, e > 0 else { return }
+        let at = Date(timeIntervalSince1970: Double(e) + 1)
+        guard at > Date() else { return }
+        let t = Timer(fire: at, interval: 0, repeats: false) { _ in
+            Task { @MainActor in LicenseModel.shared.tick() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        expiryTimer = t
+    }
+
+    func tick() {
+        if payload?.isExpired == true {
+            objectWillChange.send()
+            error = LicenseModel.message("expired")
+            recheckIfNeeded(force: true)   // balki muddat uzaytirilgan
+        } else {
+            recheckIfNeeded()
+        }
+    }
+
+    func activate(_ key: String, silent: Bool = false) {
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !k.isEmpty, let url = URL(string: LicenseConfig.server + "/v1/activate") else { return }
-        busy = true
-        error = nil
+        if !silent { busy = true; error = nil }
         Task {
-            defer { busy = false }
+            defer { if !silent { busy = false } }
             var req = URLRequest(url: url, timeoutInterval: 20)
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "content-type")
@@ -101,13 +133,17 @@ final class LicenseModel: ObservableObject {
             do {
                 let (data, _) = try await URLSession.shared.data(for: req)
                 let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-                if let lic = obj["license"] as? String, let p = LicenseCore.verify(lic) {
+                if let lic = obj["license"] as? String, let p = LicenseCore.verify(lic), !p.isExpired {
+                    let wasValid = isValid
                     LicenseCore.save(lic)
                     withAnimation(.spring()) { payload = p }
-                    AppModels.shared.startLicensedServices()
-                } else {
+                    error = nil
+                    scheduleExpiry()
+                    if !wasValid { AppModels.shared.startLicensedServices() }
+                } else if !silent {
                     error = LicenseModel.message(obj["error"] as? String)
                 }
+            } catch where silent {
             } catch {
                 self.error = T("Internetga ulanib bo'lmadi. Ulanishni tekshirib, qayta urinib ko'ring.",
                                "Couldn't reach the server. Check your internet and try again.",
@@ -117,9 +153,9 @@ final class LicenseModel: ObservableObject {
     }
 
     /// Har 3 kunda bir marta: kalit bekor qilinganmi? (Internet yo'q bo'lsa — ishlashda davom etadi)
-    func recheckIfNeeded() {
+    func recheckIfNeeded(force: Bool = false) {
         guard LicenseConfig.enabled, let p = payload,
-              Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "licenseChecked") > 3 * 86400,
+              force || Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "licenseChecked") > 3 * 86400,
               let url = URL(string: LicenseConfig.server + "/v1/check") else { return }
         Task {
             var req = URLRequest(url: url, timeoutInterval: 15)
@@ -132,7 +168,12 @@ final class LicenseModel: ObservableObject {
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "licenseChecked")
             if obj["revoked"] as? Bool == true && obj["missing"] as? Bool != true {
                 LicenseCore.remove()
-                payload = nil
+                withAnimation(.spring()) { payload = nil }
+                error = LicenseModel.message((obj["expired"] as? Bool) == true ? "expired" : "revoked")
+            } else if obj["ok"] as? Bool == true, let ms = obj["expires"] as? Double,
+                      Int(ms / 1000) != (p.e ?? 0) {
+                // Muddat o'zgartirilgan — yangi imzolangan kalitni jimgina olamiz
+                activate(p.k, silent: true)
             }
         }
     }
@@ -143,6 +184,8 @@ final class LicenseModel: ObservableObject {
                                    "Key not found. Please check it.", "Ключ не найден. Проверьте его.")
         case "used": return T("Bu kalit boshqa kompyuterda faollashtirilgan.", "This key is already activated on another Mac.",
                               "Этот ключ уже активирован на другом Mac.")
+        case "expired": return T("Bu kalitning muddati tugagan. Yangi kalit oling.", "This key has expired. Please get a new key.",
+                                 "Срок действия ключа истёк. Получите новый ключ.")
         case "revoked": return T("Bu kalit bekor qilingan.", "This key has been revoked.", "Этот ключ отозван.")
         case "wrong-product": return T("Bu kalit boshqa Max dasturi uchun.", "This key is for another Max app.",
                                        "Этот ключ для другого приложения Max.")
