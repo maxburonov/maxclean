@@ -88,7 +88,7 @@ export default {
       rec.machines = rec.machines || [];
       if (!rec.machines.find((m) => m.id === machine)) {
         if (rec.machines.length >= (rec.max || 1)) return json({ error: "used" }, 403);
-        rec.machines.push({ id: machine, host: String(host || "").slice(0, 60), at: Date.now() });
+        rec.machines.push({ id: machine, host: String(host || "").replace(/[<>"'&]/g, "").slice(0, 60), at: Date.now() });
         await env.DB.put(`key:${k}`, JSON.stringify(rec));
       }
       const license = await signLicense(env, { k, p: product, m: machine, n: rec.note || "", t: Math.floor(Date.now() / 1000) });
@@ -98,7 +98,8 @@ export default {
     if (p === "/v1/check" && req.method === "POST") {
       const { key, machine } = await readJSON(req);
       const rec = await env.DB.get(`key:${normKey(key)}`, "json");
-      if (!rec || rec.revoked) return json({ ok: false, revoked: true });
+      if (!rec) return json({ ok: false, revoked: false, missing: true });   // yo'qolgan yozuv litsenziyani o'chirmaydi
+      if (rec.revoked) return json({ ok: false, revoked: true });
       const bound = (rec.machines || []).some((m) => m.id === machine);
       return json({ ok: bound, revoked: !bound });
     }
@@ -115,7 +116,7 @@ export default {
         if (!product) return json({ error: "product" }, 400);
         let k = newKey();
         while (await env.DB.get(`key:${k}`)) k = newKey();
-        const rec = { product: String(product), max: Math.max(1, Math.min(10, Number(max) || 1)), note: String(note || "").slice(0, 80),
+        const rec = { product: String(product), max: Math.max(1, Math.min(10, Number(max) || 1)), note: String(note || "").replace(/[<>"'&]/g, "").slice(0, 80),
           created: Date.now(), machines: [], revoked: false };
         await env.DB.put(`key:${k}`, JSON.stringify(rec));
         return json({ key: k, ...rec });
@@ -172,6 +173,7 @@ button.g2{background:rgba(255,255,255,.12);border:.5px solid rgba(255,255,255,.2
 <div id="new" class="g" style="margin:14px 0 0"><div class="m">Yangi kalit — nusxalab yuboring:</div><div class="k" id="newk" style="margin-top:6px"></div></div></div>
 <div class="g"><div id="list" class="m">Yuklanmoqda…</div></div></div>
 </main><script>
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const H=()=>({authorization:"Bearer "+localStorage.t,"content-type":"application/json"});
 function save(){localStorage.t=document.getElementById("tok").value;init()}
 async function api(p,b){const r=await fetch(p,{method:b?"POST":"GET",headers:H(),body:b?JSON.stringify(b):undefined});if(r.status==401){localStorage.removeItem("t");location.reload()}return r.json()}
@@ -182,7 +184,7 @@ async function act(a,k){if(a=="revoke"&&!confirm(k+" bekor qilinsinmi?"))return;
 const names={maxclean:"Max Clean",maxdock:"Max Dock",maxdownloader:"Max Downloader",maxplayer:"Max Player",maxplay:"Max Play",maxzwsp:"Max ZWSP"};
 async function load(){const j=await api("/admin/api/keys");const L=document.getElementById("list");
 if(!j.keys||!j.keys.length){L.textContent="Hali kalit yo'q";return}
-L.innerHTML=j.keys.map(x=>'<div class="it"><div style="flex:1"><div class="k">'+x.key+'</div><div class="m">'+(names[x.product]||x.product)+' · '+(x.note||"—")+' · '+x.machines.length+'/'+x.max+' Mac'+(x.machines.length?' · '+x.machines.map(m=>m.host).join(", "):'')+'</div></div>'+
+L.innerHTML=j.keys.map(x=>'<div class="it"><div style="flex:1"><div class="k">'+esc(x.key)+'</div><div class="m">'+esc(names[x.product]||x.product)+' · '+esc(x.note||"—")+' · '+x.machines.length+'/'+x.max+' Mac'+(x.machines.length?' · '+x.machines.map(m=>esc(m.host)).join(", "):'')+'</div></div>'+
 (x.revoked?'<span class="tag r">bekor</span><button class="g2" onclick="act(\\'restore\\',\\''+x.key+'\\')">Tiklash</button>':
 '<button class="g2" onclick="act(\\'reset\\',\\''+x.key+'\\')">Mac\\'ni bo\\'shatish</button><button class="g2" onclick="act(\\'revoke\\',\\''+x.key+'\\')">Bekor</button>')+'</div>').join("")}
 init()</script></body></html>`;

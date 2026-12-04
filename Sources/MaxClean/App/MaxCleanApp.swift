@@ -130,6 +130,18 @@ struct PanelGroup: Identifiable {
 }
 
 struct RootView: View {
+    @ObservedObject var license = LicenseModel.shared
+
+    var body: some View {
+        if license.isValid {
+            MainShell()
+        } else {
+            ActivationView()
+        }
+    }
+}
+
+struct MainShell: View {
     @SceneStorage("panel") private var selection: Panel = .dashboard
     @EnvironmentObject var models: AppModels
     @Environment(\.openWindow) private var openWindow
