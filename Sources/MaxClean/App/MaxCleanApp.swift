@@ -88,6 +88,31 @@ enum Panel: String, CaseIterable, Identifiable, Hashable, Sendable {
     }
 }
 
+extension Panel {
+    /// Har bir bo'limning tekis rangi (macOS Sozlamalari uslubi)
+    var color: Color {
+        func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+        switch self {
+        case .dashboard: return Theme.accent
+        case .junk: return c(1.0, 0.45, 0.13)
+        case .browsers: return c(0.05, 0.65, 0.91)
+        case .large: return c(0.96, 0.62, 0.04)
+        case .duplicates: return c(0.93, 0.28, 0.60)
+        case .dev: return c(0.42, 0.45, 0.50)
+        case .uninstaller: return c(0.96, 0.25, 0.37)
+        case .updates: return c(0.23, 0.51, 0.96)
+        case .startup: return c(0.52, 0.80, 0.09)
+        case .protection: return c(0.13, 0.77, 0.37)
+        case .firewall: return c(0.94, 0.27, 0.27)
+        case .memory: return c(0.19, 0.82, 0.35)
+        case .maintenance: return c(0.39, 0.40, 0.95)
+        case .analyzer: return c(0.08, 0.72, 0.65)
+        case .space: return c(0.55, 0.36, 0.96)
+        case .settings: return c(0.42, 0.45, 0.50)
+        }
+    }
+}
+
 struct PanelGroup: Identifiable {
     let title: String
     let items: [Panel]
@@ -112,9 +137,9 @@ struct RootView: View {
     var body: some View {
         HStack(spacing: 0) {
             Sidebar(selection: $selection)
-                .frame(width: 236)
+                .frame(width: 244)
+                .padding(10)
             ZStack {
-                AnimatedBackground()
                 detail
                     .id(selection)
                     .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 24)),
@@ -122,6 +147,7 @@ struct RootView: View {
             }
             .animation(.spring(response: 0.4, dampingFraction: 0.9), value: selection)
         }
+        .background(AnimatedBackground())
         .ignoresSafeArea()
         .onAppear {
             models.openMain = { openWindow(id: "main") }
@@ -168,11 +194,11 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 30, height: 30)
-                Text("Max Clean").font(.system(size: 18, weight: .heavy, design: .rounded))
+                Text("Max Clean").font(.system(size: 17, weight: .bold)).tracking(-0.3)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 44) // svetofor tugmalari uchun joy
-            .padding(.bottom, 14)
+            .padding(.horizontal, 14)
+            .padding(.top, 38) // svetofor tugmalari uchun joy
+            .padding(.bottom, 10)
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -180,8 +206,9 @@ struct Sidebar: View {
                         if !g.title.isEmpty {
                             Text(g.title.uppercased())
                                 .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.38))
-                                .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 4)
+                                .tracking(0.4)
+                                .foregroundStyle(.white.opacity(0.40))
+                                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
                         }
                         ForEach(g.items) { p in
                             SidebarItem(panel: p, selected: selection == p, badge: badge(for: p), ns: ns) { selection = p }
@@ -195,12 +222,12 @@ struct Sidebar: View {
         }
         .frame(maxHeight: .infinity)
         .background(
-            ZStack {
-                Theme.sidebar
-                LinearGradient(colors: [Theme.accent.opacity(0.10), .clear], startPoint: .top, endPoint: .bottom)
-            }
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(LinearGradient(colors: [Color.white.opacity(0.075), Color.white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
         )
-        .overlay(Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1), alignment: .trailing)
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.18), Color.white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
     }
 
     func badge(for p: Panel) -> String? {
@@ -224,40 +251,36 @@ struct SidebarItem: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 11) {
-                Image(systemName: panel.icon)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(selected ? AnyShapeStyle(Color.white) : AnyShapeStyle(Theme.accentGradient))
-                    .frame(width: 20)
-                    .scaleEffect(hover && !selected ? 1.12 : 1)
-                Text(panel.title).font(.system(size: 13.5, weight: selected ? .semibold : .regular))
-                    .foregroundColor(.white.opacity(selected ? 1 : 0.85))
+            HStack(spacing: 10) {
+                Badge(icon: panel.icon, color: panel.color, size: 24)
+                Text(panel.title).font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .foregroundColor(.white.opacity(selected ? 1 : 0.86))
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if let badge {
                     Text(badge).font(.system(size: 10.5, weight: .semibold))
                         .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(Capsule().fill(Color.white.opacity(selected ? 0.25 : 0.10)))
+                        .foregroundColor(.white.opacity(0.85))
+                        .background(Capsule().fill(Color.white.opacity(selected ? 0.18 : 0.09)))
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .padding(.horizontal, 8).padding(.vertical, 5)
             .background {
                 if selected {
                     // Tanlov "pilyulasi" bo'limlar orasida silliq siljiydi
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(LinearGradient(colors: [Theme.accent.opacity(0.6), Theme.accent2.opacity(0.32)],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .shadow(color: Theme.accent.opacity(0.35), radius: 8)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Color.white.opacity(0.12))
+                        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5))
                         .matchedGeometryEffect(id: "selection", in: ns)
                 } else if hover {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.06))
+                    RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.05))
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 6)
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
         .animation(.spring(response: 0.35, dampingFraction: 0.82), value: selected)
     }
@@ -362,10 +385,10 @@ struct DashboardView: View {
                 }
 
                 VStack(spacing: 8) {
-                    Text(headline).font(.system(size: 32, weight: .bold, design: .rounded))
+                    Text(headline).font(.system(size: 34, weight: .bold)).tracking(-0.8)
                         .id(headline)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                    Text(subline).foregroundStyle(.secondary).numericTransition()
+                    Text(subline).font(.system(size: 14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).numericTransition()
                 }
                 .padding(.top, 10)
                 .animation(.spring(response: 0.45, dampingFraction: 0.85), value: headline)
@@ -419,53 +442,43 @@ struct DashboardView: View {
                         .buttonStyle(GhostButtonStyle())
                 }
 
-                HStack(spacing: 14) {
-                    Card {
-                        HStack {
-                            Spacer()
-                            Ring(progress: memory.diskFraction,
-                                 title: T("Disk · bo'sh joy", "Disk · free", "Диск · свободно"),
-                                 value: Format.bytes(memory.diskFree), size: 120, lineWidth: 10,
-                                 warn: memory.diskFraction > 0.9)
-                            Spacer()
-                        }
-                    }
-                    Card {
-                        HStack {
-                            Spacer()
-                            Ring(progress: memory.mem.fraction, title: "RAM",
-                                 value: Format.mem(memory.mem.used), size: 120, lineWidth: 10,
-                                 warn: memory.mem.fraction > 0.85)
-                            Spacer()
-                        }
-                    }
+                StorageCard(memory: memory, junk: scan.phase == .results ? scan.estimate : 0, purgeable: scan.purgeable)
+                    .fadeIn(0.10)
+
+                HStack(spacing: 12) {
+                    StatCard(title: T("XOTIRA (RAM)", "MEMORY", "ПАМЯТЬ"),
+                             value: Format.mem(memory.mem.used),
+                             unit: "/ " + Format.mem(memory.mem.total),
+                             fraction: memory.mem.fraction,
+                             color: memory.mem.fraction > 0.85 ? Theme.orange : Theme.green,
+                             note: memory.mem.fraction > 0.85 ? T("Bosim: yuqori", "Pressure: high", "Нагрузка: высокая")
+                                                              : T("Bosim: past", "Pressure: low", "Нагрузка: низкая"))
+                    StatCard(title: T("PROTSESSOR", "PROCESSOR", "ПРОЦЕССОР"),
+                             value: String(format: "%.1f", memory.loadAvg),
+                             unit: T("o'rtacha yuk", "load avg", "ср. нагрузка"),
+                             fraction: min(1, memory.loadAvg / Double(max(1, ProcessInfo.processInfo.activeProcessorCount))),
+                             color: Theme.accent,
+                             note: "\(ProcessInfo.processInfo.activeProcessorCount) " + T("yadro", "cores", "ядер"))
+                    // Savat — faqat ichida narsa bo'lsa tugma bilan
                     Card {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(T("Haqiqatan bo'shatildi", "Actually freed", "Реально освобождено")).foregroundStyle(.secondary)
-                            Text(Format.bytes(History.totalFreed))
-                                .font(.system(size: 28, weight: .bold, design: .rounded))
-                                .foregroundStyle(Theme.accentGradient)
-                                .numericTransition()
-                            // Savat: fayllar u yerda turgan ekan, joy bo'shamagan
-                            HStack(spacing: 6) {
-                                Image(systemName: "trash").foregroundColor((trashSize ?? 0) > 1_000_000_000 ? Theme.orange : .secondary)
-                                Text(!fda ? T("Savat: ruxsat kerak", "Trash: needs Full Disk Access", "Корзина: нужен доступ")
-                                     : trashSize.map { T("Savatda: \(Format.bytes($0))", "In Trash: \(Format.bytes($0))", "В Корзине: \(Format.bytes($0))") }
-                                        ?? T("Savat hisoblanmoqda…", "Measuring Trash…", "Подсчёт Корзины…"))
-                                    .font(.caption).numericTransition()
-                            }
+                            Text(T("SAVAT", "TRASH", "КОРЗИНА")).font(.system(size: 11, weight: .semibold)).tracking(0.3).foregroundStyle(Theme.muted)
+                            Text(!fda ? "—" : (trashSize.map { Format.bytes($0) } ?? "…"))
+                                .font(.system(size: 24, weight: .bold)).numericTransition()
+                            Spacer(minLength: 0)
                             if let t = trashSize, t > 0 {
-                                Button(emptyingTrash ? T("Bo'shatilmoqda…", "Emptying…", "Очистка…") : T("Savatni bo'shatish", "Empty Trash", "Очистить Корзину")) {
+                                Button(emptyingTrash ? T("Bo'shatilmoqda…", "Emptying…", "Очистка…") : T("Bo'shatish", "Empty", "Очистить")) {
                                     confirmEmpty = true
                                 }
-                                .buttonStyle(GlowButtonStyle())
+                                .buttonStyle(GhostButtonStyle())
                                 .disabled(emptyingTrash || junk.cleaning)
                             } else {
-                                Button(T("RAM bo'shatish", "Free up RAM", "Освободить RAM")) { memory.freeRAM() }
-                                    .buttonStyle(GhostButtonStyle())
+                                Text(!fda ? T("Full Disk Access kerak", "Needs Full Disk Access", "Нужен полный доступ")
+                                     : (trashSize == nil ? T("Hisoblanmoqda…", "Measuring…", "Подсчёт…") : T("Bo'sh", "Empty", "Пусто")))
+                                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
                             }
                         }
-                        .frame(height: 150)
+                        .frame(height: 96, alignment: .topLeading)
                         .confirmationDialog(T("Savat butunlay bo'shatilsinmi?", "Empty the Trash permanently?", "Очистить Корзину навсегда?"),
                                             isPresented: $confirmEmpty) {
                             Button(T("Bo'shatish (\(Format.bytes(trashSize ?? 0)))", "Empty (\(Format.bytes(trashSize ?? 0)))",
@@ -482,11 +495,12 @@ struct DashboardView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
                     ForEach(Array([Panel.analyzer, .large, .uninstaller, .updates, .protection, .dev, .space, .firewall].enumerated()), id: \.element) { i, p in
                         HoverTile(action: { go(p) }) {
-                            VStack(spacing: 8) {
-                                Image(systemName: p.icon).font(.system(size: 24)).foregroundStyle(Theme.accentGradient)
-                                Text(p.title).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+                            HStack(spacing: 11) {
+                                Badge(icon: p.icon, color: p.color, size: 32)
+                                Text(p.title).font(.system(size: 13, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85)
+                                Spacer(minLength: 0)
                             }
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, 14)
                         }
                         .fadeIn(0.25 + Double(i) * 0.04)
                     }
@@ -661,9 +675,6 @@ struct SettingsView: View {
                                 .buttonStyle(GhostButtonStyle())
                             }
                             if let u = undoMessage { Text(u).font(.caption).foregroundColor(Theme.green) }
-                            Text(T("· haqiqatan bo'shatildi: \(Format.bytes(History.totalFreed))",
-                                   "· actually freed: \(Format.bytes(History.totalFreed))",
-                                   "· реально освобождено: \(Format.bytes(History.totalFreed))")).foregroundStyle(.secondary)
                             Spacer()
                             Button(T("Yangilash", "Refresh", "Обновить")) { model.reloadLog() }.buttonStyle(GhostButtonStyle())
                             Button(T("Tozalash", "Clear", "Очистить")) { History.clear(); model.reloadLog() }.buttonStyle(GhostButtonStyle())
@@ -682,5 +693,93 @@ struct SettingsView: View {
             .padding(.top, 12)
         }
         .onAppear { model.reloadLog() }
+    }
+}
+
+
+// MARK: - Bosh sahifa kartalari
+
+/// Disk: rangli chiziq — band, tozalasa bo'ladigan, snapshotlar (purgeable), bo'sh
+struct StorageCard: View {
+    @ObservedObject var memory: MemoryModel
+    let junk: Int64
+    let purgeable: Int64
+
+    var body: some View {
+        let total = max(memory.diskTotal, 1)
+        let free = memory.diskFree
+        let purge = min(max(purgeable, 0), max(0, total - free))
+        let junkPart = min(max(junk, 0), max(0, total - free - purge))
+        let used = max(0, total - free - purge - junkPart)
+        let segs: [(String, Int64, Color)] = [
+            (T("Band", "Used", "Занято"), used, Theme.accent),
+            (T("Snapshotlar", "Snapshots", "Снимки"), purge, Color(red: 0.39, green: 0.40, blue: 0.95)),
+            (T("Tozalasa bo'ladi", "Cleanable", "Можно очистить"), junkPart, Theme.orange),
+        ].filter { $0.1 > 0 }
+        Card(padding: 22) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("MACINTOSH HD").font(.system(size: 11.5, weight: .semibold)).tracking(0.4).foregroundStyle(Theme.muted)
+                    Spacer()
+                    Text(Format.bytes(free)).font(.system(size: 26, weight: .bold)).tracking(-0.5).numericTransition()
+                    Text(T("bo'sh / \(Format.bytes(total))", "free of \(Format.bytes(total))", "свободно из \(Format.bytes(total))"))
+                        .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                }
+                GeometryReader { g in
+                    HStack(spacing: 2) {
+                        ForEach(Array(segs.enumerated()), id: \.offset) { _, s in
+                            Rectangle().fill(s.2).frame(width: max(3, g.size.width * CGFloat(Double(s.1) / Double(total))))
+                        }
+                        Rectangle().fill(Color.white.opacity(0.08))
+                    }
+                    .clipShape(Capsule())
+                }
+                .frame(height: 12)
+                .animation(.easeInOut(duration: 0.5), value: free)
+                HStack(spacing: 18) {
+                    ForEach(Array(segs.enumerated()), id: \.offset) { _, s in legend(s.0, s.1, s.2) }
+                    legend(T("Bo'sh", "Free", "Свободно"), free, Color.white.opacity(0.25))
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    func legend(_ t: String, _ v: Int64, _ c: Color) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 2.5).fill(c).frame(width: 9, height: 9)
+            Text(t).font(.system(size: 12.5))
+            Text(Format.bytes(v)).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+struct StatCard: View {
+    let title: String
+    let value: String
+    let unit: String
+    let fraction: Double
+    let color: Color
+    let note: String
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.system(size: 11, weight: .semibold)).tracking(0.3).foregroundStyle(Theme.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(value).font(.system(size: 24, weight: .bold)).numericTransition()
+                    Text(unit).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.08))
+                        Capsule().fill(color).frame(width: max(4, g.size.width * min(max(fraction, 0), 1)))
+                    }
+                }.frame(height: 5)
+                Text(note).font(.system(size: 12)).foregroundStyle(color == Theme.orange ? Theme.orange : Theme.muted)
+            }
+            .frame(height: 96, alignment: .topLeading)
+        }
     }
 }
