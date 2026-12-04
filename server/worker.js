@@ -69,7 +69,7 @@ async function log(env, type, key, extra = {}) {
   await env.DB.put("log", JSON.stringify(list.slice(0, 300)));
 }
 
-const authed = (req, env) => env.ADMIN_TOKEN && (req.headers.get("authorization") || "") === `Bearer ${env.ADMIN_TOKEN}`;
+const authed = (req, env) => env.ADMIN_TOKEN && (req.headers.get("authorization") || "").trim() === `Bearer ${String(env.ADMIN_TOKEN).trim()}`;
 async function readJSON(req) { try { return await req.json(); } catch { return {}; } }
 
 async function allKeys(env) {
@@ -234,7 +234,7 @@ button{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
 </style></head><body><main>
 <div class="top"><h1>Max kalitlar</h1><div class="sp"></div><button class="b2" id="out" style="display:none" onclick="logout()">Chiqish</button></div>
-<div class="g" id="login"><div class="row"><input id="tok" type="password" placeholder="Admin paroli" onkeydown="if(event.key=='Enter')save()"><button onclick="save()">Kirish</button></div></div>
+<div class="g" id="login"><div class="row"><input id="tok" type="password" placeholder="Admin paroli" onkeydown="if(event.key=='Enter')save()"><button onclick="save()">Kirish</button></div><div id="lerr" style="color:#ff6b6b;margin-top:10px;display:none">Parol noto'g'ri. GitHub'dagi MAX_ADMIN_TOKEN bilan bir xil bo'lishi kerak.</div></div>
 <div id="app" style="display:none">
  <div class="stats" id="stats"></div>
  <div class="g"><div class="row">
@@ -262,11 +262,12 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"
 let KEYS=[],PROD={},DL={},TAB="all";
 const H=()=>({authorization:"Bearer "+localStorage.t,"content-type":"application/json"});
 function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1600)}
-function save(){localStorage.t=document.getElementById("tok").value;init()}
+function save(){localStorage.t=document.getElementById("tok").value.trim();init()}
 function logout(){localStorage.removeItem("t");location.reload()}
-async function api(p,b){const r=await fetch("/admin/api/"+p,{method:b?"POST":"GET",headers:H(),body:b?JSON.stringify(b):undefined});if(r.status==401){logout()}return r.json()}
-async function init(){if(!localStorage.t)return;login.style.display="none";app.style.display="block";out.style.display="";
- await api("setup",{});const pr=await api("products");PROD=pr.products;DL=pr.download||{};
+async function api(p,b){const r=await fetch("/admin/api/"+p,{method:b?"POST":"GET",headers:H(),body:b?JSON.stringify(b):undefined});if(r.status==401){localStorage.removeItem("t");login.style.display="";app.style.display="none";out.style.display="none";lerr.style.display="block";throw new Error("401")}return r.json()}
+async function init(){if(!localStorage.t)return;
+ try{await api("setup",{})}catch(e){return}
+ lerr.style.display="none";login.style.display="none";app.style.display="block";out.style.display="";const pr=await api("products");PROD=pr.products;DL=pr.download||{};
  prod.innerHTML=Object.entries(PROD).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join("");
  fp.innerHTML='<option value="">Barcha dasturlar</option>'+prod.innerHTML;load()}
 function status(x){if(x.revoked)return["no","Bekor"];if(x.expires&&Date.now()>x.expires)return["no","Muddati o'tgan"];if(!x.machines.length)return["wait","Ishlatilmagan"];return["ok","Faol"]}
