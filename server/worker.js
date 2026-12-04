@@ -204,32 +204,32 @@ export default {
 };
 
 const ADMIN_HTML = `<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Max kalitlar</title><style>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0a0a0c"><title>Max kalitlar</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;color:#fff;min-height:100vh;
-background:radial-gradient(900px 520px at 90% 0,#7a2fb8,transparent 60%),radial-gradient(700px 500px at 0 100%,#2b0f63,transparent 65%),linear-gradient(160deg,#4a1a8c,#2a0f5e 45%,#160840);background-attachment:fixed}
+background:radial-gradient(900px 500px at 85% -10%,rgba(255,255,255,.06),transparent 60%),linear-gradient(180deg,#0e0e11,#08080a);background-attachment:fixed}
 main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
 h1{font-weight:300;font-size:36px;margin:0;letter-spacing:-.5px}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:20px}.top .sp{flex:1}
-.g{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:.5px solid rgba(255,255,255,.22);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 12px 40px rgba(20,0,50,.25)}
-input,select{background:rgba(255,255,255,.1);border:.5px solid rgba(255,255,255,.25);color:#fff;border-radius:12px;padding:11px 12px;font-size:14.5px;width:100%;font-family:inherit}
-input::placeholder{color:rgba(235,220,255,.55)}select option{color:#000}
+.g{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:.5px solid rgba(255,255,255,.10);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+input,select{background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:11px 12px;font-size:14.5px;width:100%;font-family:inherit}
+input::placeholder{color:rgba(255,255,255,.4)}input:focus,select:focus{outline:none;border-color:rgba(255,255,255,.4)}select option{color:#000}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
-button{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:14.5px;color:#fff;background:linear-gradient(90deg,#c026d3,#db2777);cursor:pointer;box-shadow:0 8px 24px rgba(219,39,119,.35);white-space:nowrap;font-family:inherit}
-.b2{background:rgba(255,255,255,.12);border:.5px solid rgba(255,255,255,.25);box-shadow:none;padding:7px 12px;font-size:12.5px;font-weight:500}
-.b2:hover{background:rgba(255,255,255,.2)}.red{color:#ffb3c1}
-.k{font:600 16px ui-monospace,Menlo,monospace;letter-spacing:.8px;cursor:pointer}.m{color:rgba(235,220,255,.78);font-size:13px}
+button{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:14.5px;color:#0a0a0c;background:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap;font-family:inherit}
+.b2{color:#fff;background:rgba(255,255,255,.08);border:.5px solid rgba(255,255,255,.16);box-shadow:none;padding:7px 12px;font-size:12.5px;font-weight:500}
+.b2:hover{background:rgba(255,255,255,.15)}.red{color:#ff8a9b}
+.k{font:600 16px ui-monospace,Menlo,monospace;letter-spacing:.8px;cursor:pointer;color:#fff}.m{color:rgba(255,255,255,.62);font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.st{padding:14px 16px}.st b{display:block;font-size:28px;font-weight:300}.st span{font-size:12.5px;color:rgba(235,220,255,.75)}
-.it{padding:14px 4px;border-top:.5px solid rgba(255,255,255,.12)}.it:first-child{border:0}
+.st{padding:14px 16px}.st b{display:block;font-size:28px;font-weight:300}.st span{font-size:12.5px;color:rgba(255,255,255,.6)}
+.it{padding:14px 4px;border-top:.5px solid rgba(255,255,255,.08)}.it:first-child{border:0}
 .ih{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ih .sp{flex:1;min-width:10px}
-.tag{font-size:11.5px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.12);white-space:nowrap}
-.t-ok{background:rgba(134,239,172,.2);color:#bbf7d0}.t-no{background:rgba(255,80,110,.3);color:#ffd1da}.t-wait{background:rgba(253,230,138,.2);color:#fef3c7}
-.mac{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tab{padding:7px 13px;border-radius:99px;font-size:13px;background:rgba(255,255,255,.1);cursor:pointer;border:.5px solid rgba(255,255,255,.2)}
-.tab.on{background:#fff;color:#3b0764;font-weight:600}
-.new{display:none;margin-top:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.1);border:.5px solid rgba(240,171,252,.5)}
-.lg{font-size:13px;padding:8px 0;border-top:.5px solid rgba(255,255,255,.1);display:flex;gap:10px}.lg:first-child{border:0}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#3b0764;padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+.tag{font-size:11.5px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08);white-space:nowrap}
+.t-ok{background:rgba(48,209,88,.16);color:#7ee2a0}.t-no{background:rgba(255,69,58,.18);color:#ff9a92}.t-wait{background:rgba(255,214,10,.14);color:#ffe27a}
+.mac{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);font-size:13px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tab{padding:7px 13px;border-radius:99px;font-size:13px;background:rgba(255,255,255,.06);cursor:pointer;border:.5px solid rgba(255,255,255,.14)}
+.tab.on{background:#fff;color:#0a0a0c;font-weight:600}
+.new{display:none;margin-top:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.3)}
+.lg{font-size:13px;padding:8px 0;border-top:.5px solid rgba(255,255,255,.07);display:flex;gap:10px}.lg:first-child{border:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#0a0a0c;padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
 </style></head><body><main>
