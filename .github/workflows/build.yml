@@ -52,6 +52,8 @@ jobs:
           V="$(cat .version)"
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" build/MaxClean-$V.dmg --clobber
+            cp build/MaxClean-$V.dmg build/MaxClean.dmg && gh release upload "v$V" build/MaxClean.dmg --clobber
           else
-            gh release create "v$V" build/MaxClean-$V.dmg --target "$GITHUB_SHA" --title "Max Clean $V" --notes "Max Clean $V — Apple Silicon"
+            cp build/MaxClean-$V.dmg build/MaxClean.dmg
+            gh release create "v$V" build/MaxClean-$V.dmg build/MaxClean.dmg --target "$GITHUB_SHA" --title "Max Clean $V" --notes "Max Clean $V — Apple Silicon"
           fi

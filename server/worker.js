@@ -9,7 +9,7 @@ const PRODUCTS = {
   maxplayer: "Max Player", maxplay: "Max Play", maxzwsp: "Max ZWSP", maxrelease: "Max Release",
 };
 const DOWNLOAD = {
-  maxclean: "https://github.com/maxburonov/maxclean/releases/latest",
+  maxclean: "https://github.com/maxburonov/maxclean/releases/latest/download/MaxClean.dmg",
   maxdock: "https://github.com/maxburonov/max-dock/releases/latest",
 };
 
