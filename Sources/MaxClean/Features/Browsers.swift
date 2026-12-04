@@ -209,6 +209,7 @@ final class BrowsersModel: ObservableObject {
     /// Tanlanganlarni tozalaydi. onlyCache — Aqlli skanerlash rejimi.
     @discardableResult
     func clean(onlyCache: Bool = false) -> Task<Int64, Never> {
+        guard maxLicensed() else { return Task { 0 } }
         refreshRunning()
         var entries: [FileEntry] = []
         for b in browsers where !running.contains(b.id) {

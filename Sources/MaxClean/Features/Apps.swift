@@ -252,6 +252,7 @@ final class UninstallerModel: ObservableObject {
     }
 
     func removeOrphans() {
+        guard maxLicensed() else { return }
         let sel = orphans.filter(\.selected)
         Task {
             let r = await Task.detached { Remover.remove(sel, permanently: false) }.value
@@ -468,6 +469,7 @@ final class StartupModel: ObservableObject {
     }
 
     func remove(_ item: LaunchItem) {
+        guard maxLicensed() else { return }
         let uid = getuid()
         if item.scope == .user {
             Shell.run("/bin/launchctl", ["bootout", "gui/\(uid)/\(item.label)"])

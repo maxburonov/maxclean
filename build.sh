@@ -3,11 +3,32 @@
 # Ishlatish:  ./build.sh            (versiya: 0.1.2)
 #             ./build.sh 0.1.3      (yangi versiya)
 set -e
+setopt pipefail
 cd "$(dirname "$0")"
 
-VERSION="${1:-0.3.2}"
+VERSION="${1:-0.3.3}"
 BUILD="$(date +%Y%m%d%H%M)"
 APP="build/Max Clean.app"
+
+# "Max Clean Dev" sertifikati bo'lsa — barqaror imzo (Full Disk Access har build'da yo'qolmaydi)
+IDENTITY="-"
+if security find-identity -p codesigning 2>/dev/null | grep -q "Max Clean Dev"; then IDENTITY="Max Clean Dev"; fi
+if [ -n "$MAC_CERT_P12" ] && [ "$IDENTITY" = "-" ]; then
+  echo "❌ MAC_CERT_P12 bor, lekin «Max Clean Dev» sertifikati topilmadi"; exit 1
+fi
+
+# Butunlik tekshiruvi: dastur faqat shu sertifikat bilan imzolangan bo'lsa ishlaydi
+SHIELD="Sources/MaxClean/Core/Shield.swift"
+mkdir -p build; cp "$SHIELD" build/shield.bak
+trap 'mv -f build/shield.bak "$SHIELD" 2>/dev/null || true' EXIT
+if [ "$IDENTITY" != "-" ]; then
+  PEM="$(security find-certificate -c "Max Clean Dev" -p)"
+  [ -n "$PEM" ] || { echo "❌ Sertifikat o'qilmadi"; exit 1; }
+  CERT_HASH="$(printf '%s\n' "$PEM" | openssl x509 -outform der | shasum -a 256 | cut -d' ' -f1)"
+  [ ${#CERT_HASH} -eq 64 ] || { echo "❌ Sertifikat xeshi olinmadi"; exit 1; }
+  sed -i '' "s/__MAX_CERT_SHA256__/$CERT_HASH/" "$SHIELD"
+  echo "▶ Butunlik tekshiruvi yoqildi (${CERT_HASH:0:12}…)"
+fi
 
 echo "▶ Kompilyatsiya (arm64, release)…"
 swift build -c release --arch arm64
@@ -30,11 +51,23 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
-# "Max Clean Dev" sertifikati bo'lsa — barqaror imzo (Full Disk Access har build'da yo'qolmaydi)
-IDENTITY="-"
-if security find-identity -p codesigning 2>/dev/null | grep -q "Max Clean Dev"; then IDENTITY="Max Clean Dev"; fi
+strip -x "$APP/Contents/MacOS/MaxClean" || true
 echo "▶ Imzolash ($IDENTITY)…"
-codesign --force --deep --sign "$IDENTITY" "$APP" || codesign --force --deep --sign - "$APP"
+if [ "$IDENTITY" = "-" ]; then
+  codesign --force --deep --sign - "$APP"
+else
+  # Sertifikat bilan imzolab bo'lmasa — build to'xtaydi (aks holda butunlik tekshiruvi dasturni qulflab qo'yardi)
+  codesign --force --deep --sign "$IDENTITY" "$APP"
+fi
+codesign --verify --deep --strict "$APP"
+if [ "$IDENTITY" != "-" ]; then
+  # Ilovaga aynan o'sha sertifikat qo'yilganini tekshiramiz — aks holda foydalanuvchilar qulflanib qolardi
+  rm -f build/leaf*
+  (cd build && codesign -d --extract-certificates=leaf "../$APP" 2>/dev/null)
+  SIGNED="$(shasum -a 256 build/leaf0 | cut -d' ' -f1)"
+  [ "$SIGNED" = "$CERT_HASH" ] || { echo "❌ Imzo sertifikati mos kelmadi ($SIGNED ≠ $CERT_HASH)"; exit 1; }
+  rm -f build/leaf*
+fi
 
 echo "▶ DMG…"
 DMG="build/MaxClean-$VERSION.dmg"

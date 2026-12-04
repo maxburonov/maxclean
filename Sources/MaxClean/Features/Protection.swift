@@ -165,6 +165,7 @@ final class ProtectionModel: ObservableObject {
     }
 
     func remove(_ f: Finding) {
+        guard maxLicensed() else { return }
         switch f.kind {
         case .launchItem(let item):
             AppModels.shared.startup.remove(item)

@@ -297,6 +297,7 @@ final class SmartModel: ObservableObject {
 
     /// Faqat xavfsiz toifalar: keshlar, loglar, Electron keshi, Xcode/Simulator, paket menejerlari.
     nonisolated static func runSafeClean(ctx: SmartContext) -> Int64 {
+        guard maxLicensed() else { return 0 }
         let safe = JunkSpec.all.filter { spec in
             if case .electronCaches = spec.mode { return true }
             guard let r = spec.roots.first else { return false }
