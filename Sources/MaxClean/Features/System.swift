@@ -436,8 +436,8 @@ struct SpaceLensView: View {
                 List(model.entries) { e in
                     HStack(spacing: 10) {
                         Image(nsImage: IconCache.icon(e.url.path)).resizable().frame(width: 22, height: 22)
-                        Text(e.url.lastPathComponent).lineLimit(1).frame(width: 260, alignment: .leading)
-                        SizeBar(fraction: model.total == 0 ? 0 : Double(e.size) / Double(model.total))
+                        Text(e.url.lastPathComponent).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
+                        SizeBar(fraction: model.total == 0 ? 0 : Double(e.size) / Double(model.total)).frame(width: 70)
                         Text(Format.bytes(e.size)).font(.system(.body, design: .monospaced)).frame(width: 90, alignment: .trailing)
                         if e.isDir { Image(systemName: "chevron.right").foregroundStyle(.secondary) }
                     }
@@ -449,7 +449,7 @@ struct SpaceLensView: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
-                .frame(width: 430)
+                .frame(width: 440)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.glassFill))
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
@@ -475,14 +475,25 @@ struct BubbleMap: View {
         CGPoint(x: 0.92, y: 0.86),
     ]
 
+    /// Qo'shni o'rin bilan to'qnashmaslik uchun radius chegarasi
+    static func capR(_ i: Int, _ s: CGSize) -> CGFloat {
+        let p = slots[i % slots.count]
+        var d = CGFloat.greatestFiniteMagnitude
+        for (j, q) in slots.enumerated() where j != i {
+            let dx = (p.x - q.x) * s.width, dy = (p.y - q.y) * s.height
+            d = min(d, (dx * dx + dy * dy).squareRoot())
+        }
+        return max(26, d * 0.46)
+    }
+
     var body: some View {
         GeometryReader { g in
             let maxSize = Double(entries.map(\.size).max() ?? 1)
-            let maxR = min(g.size.width, g.size.height) * 0.24
+            let maxR = min(g.size.width, g.size.height) * 0.18
             ZStack {
                 ForEach(Array(entries.enumerated()), id: \.offset) { i, e in
-                    let r = max(26, maxR * CGFloat(sqrt(Double(e.size) / max(1, maxSize))))
                     let slot = BubbleMap.slots[i % BubbleMap.slots.count]
+                    let r = min(max(26, maxR * CGFloat(sqrt(Double(e.size) / max(1, maxSize)))), BubbleMap.capR(i, g.size))
                     Bubble(name: e.url.lastPathComponent, size: Format.bytes(e.size), r: r)
                         .position(x: min(max(r, g.size.width * slot.x), g.size.width - r),
                                   y: min(max(r, g.size.height * slot.y), g.size.height - r))
