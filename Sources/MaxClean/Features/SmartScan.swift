@@ -145,7 +145,7 @@ final class SmartScanModel: ObservableObject {
     }
 
     func run() {
-        guard phase == .results else { return }
+        guard phase == .results, maxLicensed() else { return }
         withAnimation(.spring()) { phase = .running }
         notes = []
         Task {

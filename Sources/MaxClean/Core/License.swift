@@ -73,13 +73,15 @@ final class LicenseModel: ObservableObject {
     @Published var busy = false
     @Published var error: String?
 
-    var isValid: Bool { !LicenseConfig.enabled || (payload.map { !$0.isExpired } ?? false) }
+    var isValid: Bool { !LicenseConfig.enabled || (Shield.intact && (payload.map { !$0.isExpired } ?? false)) }
 
     private var timer: Timer?
 
     private init() {
         if let s = LicenseCore.load() { payload = LicenseCore.verify(s) }
-        if payload?.isExpired == true {
+        if !Shield.intact {
+            error = LicenseModel.message("tampered")
+        } else if payload?.isExpired == true {
             error = LicenseModel.message("expired")
             DispatchQueue.main.async { LicenseModel.shared.recheckIfNeeded(force: true) }
         }
@@ -137,7 +139,7 @@ final class LicenseModel: ObservableObject {
                     let wasValid = isValid
                     LicenseCore.save(lic)
                     withAnimation(.spring()) { payload = p }
-                    error = nil
+                    error = Shield.intact ? nil : LicenseModel.message("tampered")
                     scheduleExpiry()
                     if !wasValid { AppModels.shared.startLicensedServices() }
                 } else if !silent {
@@ -184,6 +186,9 @@ final class LicenseModel: ObservableObject {
                                    "Key not found. Please check it.", "Ключ не найден. Проверьте его.")
         case "used": return T("Bu kalit boshqa kompyuterda faollashtirilgan.", "This key is already activated on another Mac.",
                               "Этот ключ уже активирован на другом Mac.")
+        case "tampered": return T("Dastur fayli o'zgartirilgan. Max Clean'ni rasmiy havoladan qayta yuklab o'rnating.",
+                                  "The app file has been modified. Please reinstall Max Clean from the official link.",
+                                  "Файл приложения изменён. Переустановите Max Clean с официальной ссылки.")
         case "expired": return T("Bu kalitning muddati tugagan. Yangi kalit oling.", "This key has expired. Please get a new key.",
                                  "Срок действия ключа истёк. Получите новый ключ.")
         case "revoked": return T("Bu kalit bekor qilingan.", "This key has been revoked.", "Этот ключ отозван.")

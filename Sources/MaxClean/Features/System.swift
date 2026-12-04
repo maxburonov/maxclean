@@ -266,6 +266,7 @@ final class MaintenanceModel: ObservableObject {
     ] }
 
     func run(_ t: MaintTask) {
+        guard maxLicensed() else { return }
         status[t.id] = .running
         if t.admin {
             let r = Admin.run(t.command)

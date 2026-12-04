@@ -79,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var cancellables: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Shield.denyDebugger()
         let m = AppModels.shared
         m.updater.startBackground()
         if LicenseModel.shared.isValid { m.startLicensedServices() }

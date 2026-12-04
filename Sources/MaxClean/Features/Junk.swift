@@ -324,6 +324,7 @@ final class JunkModel: ObservableObject {
 
     @discardableResult
     func clean(rescan: Bool = true) -> Task<Void, Never>? {
+        guard maxLicensed() else { return nil }
         let entries = categories.flatMap { $0.items.filter(\.selected) }
         guard !entries.isEmpty else { return nil }
         let permanent = UserDefaults.standard.object(forKey: "junkPermanent") as? Bool ?? true

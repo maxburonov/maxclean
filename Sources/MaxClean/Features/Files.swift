@@ -100,6 +100,7 @@ final class LargeFilesModel: ObservableObject {
     }
 
     func removeSelected() {
+        guard maxLicensed() else { return }
         let sel = files.filter(\.selected)
         Task {
             let r = await Task.detached { Remover.remove(sel, permanently: false) }.value
@@ -292,6 +293,7 @@ final class DuplicatesModel: ObservableObject {
     }
 
     func removeSelected() {
+        guard maxLicensed() else { return }
         let sel = groups.flatMap(\.files).filter(\.selected)
         Task {
             let r = await Task.detached { Remover.remove(sel, permanently: false) }.value
@@ -455,6 +457,7 @@ final class DevModel: ObservableObject {
     func toggle(_ id: UUID) { if let i = items.firstIndex(where: { $0.id == id }) { items[i].selected.toggle() } }
 
     func removeSelected() {
+        guard maxLicensed() else { return }
         let sel = items.filter(\.selected)
         Task {
             let r = await Task.detached { Remover.remove(sel, permanently: true) }.value
