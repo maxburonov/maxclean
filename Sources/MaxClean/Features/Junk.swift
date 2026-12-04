@@ -439,7 +439,7 @@ struct JunkView: View {
                         Text(cat.detail).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(Format.bytes(cat.total)).font(.system(.title3, design: .rounded).weight(.semibold))
+                    Text(Format.bytes(cat.total)).font(.system(.title3).weight(.semibold))
                     Button {
                         if isOpen { model.expanded.remove(cat.id) } else { model.expanded.insert(cat.id) }
                     } label: {

@@ -196,7 +196,7 @@ struct MenuBarPanel: View {
                 HStack(spacing: 10) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Max Clean").font(.system(size: 16, weight: .heavy, design: .rounded))
+                        Text("Max Clean").font(.system(size: 16, weight: .heavy))
                         Text(T("Mac holati", "Mac status", "Состояние Mac")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()

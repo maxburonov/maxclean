@@ -317,7 +317,7 @@ struct BrowsersView: View {
                         }
                     }
                     Spacer()
-                    Text(Format.bytes(b.total)).font(.system(.title3, design: .rounded).weight(.semibold))
+                    Text(Format.bytes(b.total)).font(.system(.title3).weight(.semibold))
                     if isRunning {
                         Button(T("Yopish", "Quit", "Закрыть")) { model.quit(b) }.buttonStyle(GhostButtonStyle())
                     }

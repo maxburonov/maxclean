@@ -240,28 +240,25 @@ struct SmartModuleCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(color.opacity(0.2)).frame(width: 34, height: 34)
-                    Image(systemName: icon).foregroundColor(color)
-                }
+                Badge(icon: icon, color: color, size: 34)
                 Spacer()
                 if let isOn {
                     Toggle("", isOn: isOn).toggleStyle(.switch).labelsHidden().controlSize(.small)
                 }
             }
-            Text(title).font(.subheadline.weight(.semibold))
-            Text(value).font(.system(size: 22, weight: .bold, design: .rounded)).numericTransition()
-            Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+            Text(title).font(.system(size: 13.5, weight: .semibold))
+            Text(value).font(.system(size: 22, weight: .bold)).tracking(-0.4).numericTransition()
+            Text(detail).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2, reservesSpace: true)
             if let review {
                 Button(T("Ko'rib chiqish", "Review", "Подробнее"), action: review)
-                    .buttonStyle(.borderless).font(.caption.weight(.semibold)).foregroundColor(Theme.accent)
+                    .buttonStyle(.borderless).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.75))
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(hover ? Theme.cardHover : Theme.card))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke((isOn?.wrappedValue ?? false) ? color.opacity(0.6) : Theme.stroke, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(hover ? Theme.cardHover : Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .strokeBorder((isOn?.wrappedValue ?? false) ? Color.white.opacity(0.30) : Theme.stroke, lineWidth: (isOn?.wrappedValue ?? false) ? 1 : 0.5))
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hover = h } }
     }
 }
