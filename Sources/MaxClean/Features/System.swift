@@ -432,6 +432,7 @@ struct SpaceLensView: View {
             } else if model.loading {
                 ProgressView(T("Hajmlar hisoblanmoqda…", "Calculating sizes…", "Подсчёт размеров…")).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                HStack(alignment: .top, spacing: 16) {
                 List(model.entries) { e in
                     HStack(spacing: 10) {
                         Image(nsImage: IconCache.icon(e.url.path)).resizable().frame(width: 22, height: 22)
@@ -448,8 +449,72 @@ struct SpaceLensView: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .frame(width: 430)
+                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.glassFill))
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
+                BubbleMap(entries: Array(model.entries.prefix(9)), open: { e in if e.isDir { model.open(e.url) } })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
         .padding(24)
+    }
+}
+
+// MARK: - Pufaklar xaritasi
+
+struct BubbleMap: View {
+    let entries: [SizedEntry]
+    let open: (SizedEntry) -> Void
+
+    // Joylashuv o'rinlari (eng kattasi markazga yaqin)
+    static let slots: [CGPoint] = [
+        CGPoint(x: 0.40, y: 0.45), CGPoint(x: 0.74, y: 0.28), CGPoint(x: 0.70, y: 0.70), CGPoint(x: 0.13, y: 0.20),
+        CGPoint(x: 0.16, y: 0.76), CGPoint(x: 0.92, y: 0.52), CGPoint(x: 0.44, y: 0.88), CGPoint(x: 0.47, y: 0.10),
+        CGPoint(x: 0.92, y: 0.86),
+    ]
+
+    var body: some View {
+        GeometryReader { g in
+            let maxSize = Double(entries.map(\.size).max() ?? 1)
+            let maxR = min(g.size.width, g.size.height) * 0.24
+            ZStack {
+                ForEach(Array(entries.enumerated()), id: \.offset) { i, e in
+                    let r = max(26, maxR * CGFloat(sqrt(Double(e.size) / max(1, maxSize))))
+                    let slot = BubbleMap.slots[i % BubbleMap.slots.count]
+                    Bubble(name: e.url.lastPathComponent, size: Format.bytes(e.size), r: r)
+                        .position(x: min(max(r, g.size.width * slot.x), g.size.width - r),
+                                  y: min(max(r, g.size.height * slot.y), g.size.height - r))
+                        .onTapGesture { open(e) }
+                }
+            }
+        }
+    }
+}
+
+struct Bubble: View {
+    let name: String
+    let size: String
+    let r: CGFloat
+    @State private var hover = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(RadialGradient(colors: [Color.white.opacity(0.30), Theme.orchid.opacity(0.18), Theme.accent.opacity(0.38)],
+                                     center: UnitPoint(x: 0.5, y: 0.3), startRadius: 2, endRadius: r * 1.1))
+            Circle().strokeBorder(Color.white.opacity(hover ? 0.7 : 0.35), lineWidth: hover ? 1.5 : 1)
+            VStack(spacing: 2) {
+                Text(name).font(.system(size: max(10, r / 5.5), weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                Text(size).font(.system(size: max(9, r / 7))).foregroundStyle(Theme.muted)
+            }
+            .padding(.horizontal, r * 0.18)
+        }
+        .frame(width: r * 2, height: r * 2)
+        .shadow(color: Color(red: 0.47, green: 0, blue: 0.63).opacity(0.35), radius: 14, y: 8)
+        .scaleEffect(hover ? 1.04 : 1)
+        .animation(.easeOut(duration: 0.15), value: hover)
+        .onHover { hover = $0 }
     }
 }

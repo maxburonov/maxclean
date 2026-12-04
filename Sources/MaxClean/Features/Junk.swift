@@ -403,6 +403,8 @@ struct JunkView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 10) {
+                        JunkDonutHeader(categories: model.categories, total: model.total)
+                            .padding(.bottom, 6)
                         ForEach(model.categories) { cat in
                             categoryCard(cat)
                         }
@@ -454,5 +456,57 @@ struct JunkView: View {
                 }
             }
         }
+    }
+}
+
+
+// MARK: - Halqa diagramma (oqdan fuksiyagacha)
+
+struct JunkDonutHeader: View {
+    let categories: [JunkCategory]
+    let total: Int64
+
+    static let shades: [Color] = [
+        .white, Color(red: 0.96, green: 0.82, blue: 1.0), Theme.orchid, Color(red: 0.91, green: 0.47, blue: 0.98),
+        Color(red: 0.85, green: 0.27, blue: 0.94), Theme.accent, Color(red: 0.64, green: 0.11, blue: 0.69),
+    ]
+
+    var body: some View {
+        let top = Array(categories.sorted { $0.total > $1.total }.prefix(7))
+        let sum = max(1, Double(top.reduce(0) { $0 + $1.total }))
+        HStack(spacing: 34) {
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.08), lineWidth: 26)
+                ForEach(Array(top.enumerated()), id: \.offset) { i, c in
+                    let from = Double(top.prefix(i).reduce(0) { $0 + $1.total }) / sum
+                    let to = from + Double(c.total) / sum
+                    Circle()
+                        .trim(from: from, to: max(from, to - 0.006))
+                        .stroke(JunkDonutHeader.shades[i % JunkDonutHeader.shades.count], style: StrokeStyle(lineWidth: 26, lineCap: .butt))
+                        .rotationEffect(.degrees(-90))
+                }
+                VStack(spacing: 2) {
+                    Text(Format.bytes(total)).font(.system(size: 30, weight: .light)).tracking(-0.5)
+                    Text(T("topildi", "found", "найдено")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                }
+            }
+            .frame(width: 210, height: 210)
+
+            VStack(alignment: .leading, spacing: 9) {
+                ForEach(Array(top.enumerated()), id: \.offset) { i, c in
+                    HStack(spacing: 10) {
+                        Circle().fill(JunkDonutHeader.shades[i % JunkDonutHeader.shades.count]).frame(width: 9, height: 9)
+                        Text(c.name).font(.system(size: 13.5)).lineLimit(1)
+                        Spacer(minLength: 12)
+                        Text(Format.bytes(c.total)).font(.system(size: 13.5, weight: .semibold))
+                    }
+                }
+            }
+            .frame(maxWidth: 360)
+            Spacer(minLength: 0)
+        }
+        .padding(22)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.glassFill))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 0.5))
     }
 }
