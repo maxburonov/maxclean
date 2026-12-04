@@ -1,0 +1,65 @@
+name: Litsenziya serveri (Cloudflare)
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/license-server.yml"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      ADMIN_TOKEN: ${{ secrets.MAX_ADMIN_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Secret'lar bormi
+        run: |
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ADMIN_TOKEN; do
+            if [ -z "${!v}" ]; then echo "::error::$v secret qo'shilmagan"; exit 1; fi
+          done
+
+      - name: Wrangler
+        run: npm i -g wrangler@3
+
+      - name: KV ombori
+        working-directory: server
+        run: |
+          find_id() {
+            wrangler kv namespace list 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s);const n=a.find(x=>x.title.includes("max-license-db"));console.log(n?n.id:"")}catch(e){console.log("")}})'
+          }
+          ID="$(find_id)"
+          if [ -z "$ID" ]; then
+            wrangler kv namespace create max-license-db
+            ID="$(find_id)"
+          fi
+          [ -n "$ID" ] || { echo "::error::KV yaratib bo'lmadi"; exit 1; }
+          sed -i "s/__KV_ID__/$ID/" wrangler.toml
+
+      - name: Deploy
+        working-directory: server
+        run: |
+          wrangler deploy | tee deploy.log
+          printf '%s' "$ADMIN_TOKEN" | wrangler secret put ADMIN_TOKEN
+
+      - name: Kalit juftligini yaratish va natija
+        working-directory: server
+        run: |
+          URL="$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)"
+          sleep 8
+          PUB="$(curl -s -X POST -H "authorization: Bearer $ADMIN_TOKEN" "$URL/admin/api/setup" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).publicKey||"")}catch(e){console.log("")}})')"
+          echo "MAX_LICENSE_SERVER=$URL"
+          echo "MAX_LICENSE_PUBLIC_KEY=$PUB"
+          {
+            echo "### Litsenziya serveri ishga tushdi"
+            echo "- Server: $URL"
+            echo "- Admin sahifa: $URL/admin"
+            echo "- Ochiq kalit: \`$PUB\`"
+          } >> "$GITHUB_STEP_SUMMARY"
