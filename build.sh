@@ -62,11 +62,11 @@ fi
 codesign --verify --deep --strict "$APP"
 if [ "$IDENTITY" != "-" ]; then
   # Ilovaga aynan o'sha sertifikat qo'yilganini tekshiramiz — aks holda foydalanuvchilar qulflanib qolardi
-  rm -f build/leaf*
+  rm -f build/leaf0 build/leaf1 build/leaf2 build/leaf3
   (cd build && codesign -d --extract-certificates=leaf "../$APP" 2>/dev/null)
   SIGNED="$(shasum -a 256 build/leaf0 | cut -d' ' -f1)"
   [ "$SIGNED" = "$CERT_HASH" ] || { echo "❌ Imzo sertifikati mos kelmadi ($SIGNED ≠ $CERT_HASH)"; exit 1; }
-  rm -f build/leaf*
+  rm -f build/leaf0 build/leaf1 build/leaf2 build/leaf3
 fi
 
 echo "▶ DMG…"
