@@ -9,7 +9,7 @@ const PRODUCTS = {
   maxplayer: "Max Player", maxplay: "Max Play", maxzwsp: "Max ZWSP", maxrelease: "Max Release",
 };
 const DOWNLOAD = {
-  maxclean: "https://github.com/maxburonov/maxclean/releases/latest/download/MaxClean.dmg",
+  maxclean: "https://github.com/maxburonov/maxclean/releases/latest/",
   maxdock: "https://github.com/maxburonov/max-dock/releases/latest",
 };
 
@@ -390,9 +390,10 @@ async function init(){if(!sessionStorage.t)return;
 function status(x){if(x.revoked)return["no","Bekor"];if(x.expires&&Date.now()>x.expires)return["no","Muddati o'tgan"];if(!x.machines.length)return["wait","Ishlatilmagan"];return["ok","Faol"]}
 const d=t=>t?new Date(t).toLocaleDateString("uz-UZ",{day:"2-digit",month:"2-digit",year:"numeric"}):"—";
 const ago=t=>{if(!t)return"—";const s=(Date.now()-t)/1000;if(s<3600)return Math.max(1,Math.round(s/60))+" daq oldin";if(s<86400)return Math.round(s/3600)+" soat oldin";return Math.round(s/86400)+" kun oldin"};
-function msg(x){return (PROD[x.product]||x.product)+" kalitingiz: "+x.key+(DL[x.product]?"\\nYuklab olish: "+DL[x.product]:"")+"\\nDasturni ochib, shu kalitni kiriting."}
+function msg(x){return (DL[x.product]?DL[x.product]+"\\n":"")+(PROD[x.product]||x.product)+" kalitingiz: "+x.key}
+function tgText(x){return (PROD[x.product]||x.product)+" kalitingiz: "+x.key}
 function copy(t,m){navigator.clipboard.writeText(t).then(()=>toast(m||"Nusxalandi"))}
-function share(k){const x=KEYS.find(y=>y.key==k);window.open("https://t.me/share/url?url="+encodeURIComponent(DL[x.product]||"")+"&text="+encodeURIComponent(msg(x)),"_blank")}
+function share(k){const x=KEYS.find(y=>y.key==k);window.open("https://t.me/share/url?url="+encodeURIComponent(DL[x.product]||"")+"&text="+encodeURIComponent(tgText(x)),"_blank")}
 async function create(){const j=await api("keys",{product:prod.value,max:max.value,note:note.value,days:days.value,count:count.value});
  if(j.keys){document.getElementById("new").style.display="block";
  newk.innerHTML=j.keys.map(x=>'<div class="ih" style="margin:6px 0"><span class="k" onclick="copy(\\''+x.key+'\\')">'+x.key+'</span><div class="sp"></div><button class="b2" onclick="copy(msg(KEYS.find(y=>y.key==\\''+x.key+'\\')),\\'Xabar nusxalandi\\')">Xabar bilan nusxalash</button><button class="b2" onclick="share(\\''+x.key+'\\')">Telegram</button></div>').join("");
