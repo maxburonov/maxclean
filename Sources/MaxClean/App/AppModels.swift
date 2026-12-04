@@ -39,6 +39,14 @@ final class AppModels: ObservableObject {
 
     var keepInDock: Bool { UserDefaults.standard.bool(forKey: "keepInDock") }
 
+    private var servicesStarted = false
+    /// Fondagi ishlar (avto-tozalash, ogohlantirishlar) — faqat litsenziya bo'lsa
+    func startLicensedServices() {
+        guard !servicesStarted else { return }
+        servicesStarted = true
+        smart.startBackground()
+    }
+
     func showMain(panel: Panel? = nil) {
         NSApp.setActivationPolicy(.regular)
         if let w = NSApp.windows.first(where: { AppModels.isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) {
@@ -72,8 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let m = AppModels.shared
-        m.smart.startBackground()
         m.updater.startBackground()
+        if LicenseModel.shared.isValid { m.startLicensedServices() }
+        LicenseModel.shared.recheckIfNeeded()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = item.button {
@@ -165,7 +174,29 @@ struct MenuBarRoot: View {
     let close: () -> Void
     @AppStorage("lang") private var lang = Lang.systemDefault.rawValue
 
+    @ObservedObject var license = LicenseModel.shared
+
     var body: some View {
+        Group {
+            if license.isValid {
+                licensedPanel
+            } else {
+                VStack(spacing: 14) {
+                    IMacArt().scaleEffect(0.32).frame(width: 150, height: 130)
+                    Text(T("Max Clean faollashtirilmagan", "Max Clean is not activated", "Max Clean не активирован"))
+                        .font(.system(size: 15, weight: .semibold))
+                    Button(T("Faollashtirish", "Activate", "Активировать")) { close(); AppModels.shared.showMain() }
+                        .buttonStyle(GlowButtonStyle())
+                }
+                .padding(24)
+                .frame(width: 320)
+                .background(Theme.background)
+                .preferredColorScheme(.dark)
+            }
+        }
+    }
+
+    var licensedPanel: some View {
         MenuBarPanel(close: close)
             .environmentObject(AppModels.shared.memory)
             .environmentObject(AppModels.shared.junk)
