@@ -184,9 +184,9 @@ struct MenuBarRoot: View {
             } else {
                 VStack(spacing: 14) {
                     IMacArt().scaleEffect(0.32).frame(width: 150, height: 130)
-                    Text(T("Max Clean faollashtirilmagan", "Max Clean is not activated", "Max Clean не активирован"))
+                    Text(T("Max Clean faollaştirilmagan", "Max Clean is not activated", "Max Clean не активирован"))
                         .font(.system(size: 15, weight: .semibold))
-                    Button(T("Faollashtirish", "Activate", "Активировать")) { close(); AppModels.shared.showMain() }
+                    Button(T("Faollaştiriş", "Activate", "Активировать")) { close(); AppModels.shared.showMain() }
                         .buttonStyle(GlowButtonStyle())
                 }
                 .padding(24)
@@ -237,7 +237,7 @@ struct MenuBarPanel: View {
                 // Halqalar
                 HStack(spacing: 10) {
                     MiniStat {
-                        Ring(progress: memory.diskFraction, title: T("Bo'sh disk", "Free disk", "Свободно"),
+                        Ring(progress: memory.diskFraction, title: T("Böş disk", "Free disk", "Свободно"),
                              value: Format.bytes(memory.diskFree), size: 92, lineWidth: 8,
                              warn: memory.diskFraction > 0.9)
                     }
@@ -280,7 +280,7 @@ struct MenuBarPanel: View {
                         Text(junkSubtitle).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer()
-                    Button(junk.scannedOnce && junk.selectedSize > 0 ? T("Tozalash", "Clean", "Очистить") : T("Skanerlash", "Scan", "Сканировать")) {
+                    Button(junk.scannedOnce && junk.selectedSize > 0 ? T("Tozalaş", "Clean", "Очистить") : T("Skanerlaş", "Scan", "Сканировать")) {
                         if junk.scannedOnce && junk.selectedSize > 0 { junk.clean() } else { junk.scan() }
                     }
                     .buttonStyle(GlowButtonStyle())
@@ -296,7 +296,7 @@ struct MenuBarPanel: View {
                     Button { open(.settings) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "arrow.down.circle.fill").foregroundColor(Theme.green)
-                            Text(T("Max Clean \(v) chiqdi — yangilash", "Max Clean \(v) is out — update",
+                            Text(T("Max Clean \(v) çiqdi — yangilaş", "Max Clean \(v) is out — update",
                                    "Вышел Max Clean \(v) — обновить")).font(.system(size: 12.5, weight: .semibold))
                             Spacer()
                             Image(systemName: "chevron.right").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
@@ -336,7 +336,7 @@ struct MenuBarPanel: View {
 
                 // Tezkor amallar
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                    QuickAction(icon: "memorychip", title: T("RAM bo'shatish", "Free RAM", "Освободить RAM")) {
+                    QuickAction(icon: "memorychip", title: T("RAM böşatiş", "Free RAM", "Освободить RAM")) {
                         close(); memory.freeRAM()
                     }
                     QuickAction(icon: "xmark.app", title: T("Ilovalar", "Uninstaller", "Приложения")) { open(.uninstaller) }
@@ -347,7 +347,7 @@ struct MenuBarPanel: View {
 
                 HStack {
                     Button { open(.dashboard) } label: {
-                        Label(T("Max Clean'ni ochish", "Open Max Clean", "Открыть Max Clean"), systemImage: "macwindow")
+                        Label(T("Max Cleanʼni oçiş", "Open Max Clean", "Открыть Max Clean"), systemImage: "macwindow")
                     }
                     .buttonStyle(GhostButtonStyle())
                     Spacer()
@@ -355,7 +355,7 @@ struct MenuBarPanel: View {
                         .buttonStyle(GhostButtonStyle())
                     Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
                         .buttonStyle(GhostButtonStyle())
-                        .help(T("Chiqish", "Quit", "Выход"))
+                        .help(T("Çiqiş", "Quit", "Выход"))
                 }
                 .fadeIn(0.3)
             }
@@ -369,15 +369,15 @@ struct MenuBarPanel: View {
         if junk.scanning { return T("Skanerlanmoqda… \(Int(junk.progress * 100))%", "Scanning… \(Int(junk.progress * 100))%", "Сканирование… \(Int(junk.progress * 100))%") }
         if junk.cleaning { return T("Tozalanmoqda…", "Cleaning…", "Очистка…") }
         if junk.scannedOnce { return T("\(Format.bytes(junk.total)) keraksiz", "\(Format.bytes(junk.total)) of junk", "\(Format.bytes(junk.total)) мусора") }
-        return T("Tezkor tozalash", "Quick clean", "Быстрая очистка")
+        return T("Tezkor tozalaş", "Quick clean", "Быстрая очистка")
     }
 
     var junkSubtitle: String {
         if junk.lastFreed > 0 {
-            return T("Oxirgi: \(Format.bytes(junk.lastFreed)) bo'shatildi", "Last: \(Format.bytes(junk.lastFreed)) freed",
+            return T("Oxirgi: \(Format.bytes(junk.lastFreed)) böşatildi", "Last: \(Format.bytes(junk.lastFreed)) freed",
                      "Последняя: освобождено \(Format.bytes(junk.lastFreed))")
         }
-        return T("Kesh, log, Claude va Xcode", "Caches, logs, Claude & Xcode", "Кэш, логи, Claude и Xcode")
+        return T("Keş, log, Claude va Xcode", "Caches, logs, Claude & Xcode", "Кэш, логи, Claude и Xcode")
     }
 }
 

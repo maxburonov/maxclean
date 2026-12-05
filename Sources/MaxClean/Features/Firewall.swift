@@ -89,15 +89,15 @@ final class FirewallModel: ObservableObject {
             blocked.append(BlockedApp(path: app.url.path, name: app.name, bundleID: app.bundleID))
             let running = NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID)
             message = running.isEmpty
-                ? T("\(app.name) endi internetsiz ochiladi.",
+                ? T("\(app.name) endi internetsiz oçiladi.",
                     "\(app.name) will now open without internet.",
                     "\(app.name) теперь будет открываться без интернета.")
-                : T("\(app.name) hozir ochiq — internetsiz ishlashi uchun «Qayta ochish»ni bosing.",
+                : T("\(app.name) hozir oçiq — internetsiz işlaşi uçun «Qayta oçiş»ni bosing.",
                     "\(app.name) is running — press Relaunch to cut its internet.",
                     "\(app.name) запущено — нажмите «Перезапустить», чтобы отключить интернет.")
         } else {
             blocked.removeAll { $0.path == app.url.path }
-            message = T("\(app.name) uchun internet yoqildi (ilovani qayta oching).",
+            message = T("\(app.name) uçun internet yoqildi (ilovani qayta oçing).",
                         "Internet allowed for \(app.name) (relaunch the app).",
                         "Интернет для \(app.name) разрешён (перезапустите приложение).")
         }
@@ -114,16 +114,16 @@ final class FirewallModel: ObservableObject {
             }
             if running.contains(where: { !$0.isTerminated }) {
                 // Majburan yopmaymiz — saqlanmagan ish yo'qolmasin
-                self.message = T("\(app.name) yopilmadi — ishingizni saqlab, o'zingiz yoping va qayta urinib ko'ring.",
+                self.message = T("\(app.name) yopilmadi — işingizni saqlab, özingiz yoping va qayta urinib köring.",
                                  "\(app.name) didn't quit — save your work, quit it and try again.",
                                  "\(app.name) не закрылось — сохраните работу, закройте его и попробуйте снова.")
                 return
             }
             if let pid = OfflineLauncher.launch(app.url) {
                 self.ourPIDs.insert(pid)
-                self.message = T("\(app.name) internetsiz ochildi.", "\(app.name) opened offline.", "\(app.name) открыто без интернета.")
+                self.message = T("\(app.name) internetsiz oçildi.", "\(app.name) opened offline.", "\(app.name) открыто без интернета.")
             } else {
-                self.message = T("Ochib bo'lmadi.", "Couldn't launch.", "Не удалось запустить.")
+                self.message = T("Oçib bölmadi.", "Couldn't launch.", "Не удалось запустить.")
             }
         }
     }
@@ -162,12 +162,12 @@ struct FirewallView: View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "network.slash",
                        title: T("Internet blokirovkasi", "App Firewall", "Блокировка интернета"),
-                       subtitle: T("Tanlangan ilovalar internetga chiqa olmaydi — litsenziya tekshiruvi, reklama va telemetriya to'xtaydi",
+                       subtitle: T("Tanlangan ilovalar internetga çiqa olmaydi — litsenziya tekşiruvi, reklama va telemetriya töxtaydi",
                                    "Chosen apps can't reach the internet — no phoning home, ads or telemetry",
                                    "Выбранные приложения не выходят в интернет — без телеметрии, рекламы и проверок")) {
                 Toggle(T("Avtomatik", "Auto-enforce", "Автоматически"), isOn: $model.autoEnforce)
                     .toggleStyle(.switch)
-                    .help(T("Max Clean ochiq turganda bloklangan ilova oddiy ochilsa, internetsiz qayta ochiladi",
+                    .help(T("Max Clean oçiq turganda bloklangan ilova oddiy oçilsa, internetsiz qayta oçiladi",
                             "While Max Clean runs, blocked apps opened normally are relaunched offline",
                             "Пока Max Clean запущен, заблокированные приложения перезапускаются без интернета"))
             }
@@ -179,7 +179,7 @@ struct FirewallView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(T("Bloklangan", "Blocked", "Заблокировано")).font(.system(size: 15.5, weight: .semibold))
                         if model.blocked.isEmpty {
-                            Text(T("Hozircha yo'q. O'ngdan ilovani tanlang.",
+                            Text(T("Hozirça yöq. Öngdan ilovani tanlang.",
                                    "None yet. Pick an app on the right.",
                                    "Пока пусто. Выберите приложение справа."))
                                 .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
@@ -189,22 +189,22 @@ struct FirewallView: View {
                                 Image(nsImage: IconCache.icon(b.path)).resizable().frame(width: 26, height: 26)
                                 VStack(alignment: .leading) {
                                     Text(b.name)
-                                    Label(T("Internet o'chiq", "Offline", "Без интернета"), systemImage: "wifi.slash")
+                                    Label(T("Internet öçiq", "Offline", "Без интернета"), systemImage: "wifi.slash")
                                         .font(.system(size: 12.5)).foregroundColor(Theme.orange)
                                 }
                                 Spacer()
                                 let info = AppScanner.info(URL(fileURLWithPath: b.path))
-                                Button(T("Qayta ochish", "Relaunch", "Перезапустить")) { model.relaunchOffline(info) }
+                                Button(T("Qayta oçiş", "Relaunch", "Перезапустить")) { model.relaunchOffline(info) }
                                     .buttonStyle(GhostButtonStyle())
                                 Button { model.setBlocked(info, false) } label: { Image(systemName: "xmark.circle") }
                                     .buttonStyle(.borderless)
-                                    .help(T("Internetni qaytarish", "Allow internet", "Разрешить интернет"))
+                                    .help(T("Internetni qaytariş", "Allow internet", "Разрешить интернет"))
                             }
                             .padding(.vertical, 4)
                         }
                         Spacer(minLength: 0)
                         Divider().opacity(0.3)
-                        Text(T("Eslatma: App Store ilovalari va o'z sandbox'iga ega ba'zi ilovalar bu usulda ochilmasligi mumkin. Tizim xizmatlari (masalan, iCloud) orqali ketadigan trafik bloklanmaydi.",
+                        Text(T("Eslatma: App Store ilovalari va öz sandboxʼiga ega baʼzi ilovalar bu usulda oçilmasligi mumkin. Tizim xizmatlari (masalan, iCloud) orqali ketadigan trafik bloklanmaydi.",
                                "Note: some App Store / self-sandboxed apps may refuse to start this way. Traffic sent through system services (e.g. iCloud) isn't blocked.",
                                "Примечание: некоторые приложения из App Store и с собственной песочницей могут не запуститься так. Трафик через системные службы (например, iCloud) не блокируется."))
                             .font(.system(size: 11.5)).foregroundStyle(Theme.muted)
@@ -215,7 +215,7 @@ struct FirewallView: View {
 
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        TextField(T("Ilova qidirish", "Search apps", "Поиск приложений"), text: $model.search)
+                        TextField(T("Ilova qidiriş", "Search apps", "Поиск приложений"), text: $model.search)
                             .textFieldStyle(.roundedBorder)
                         List(model.visibleApps, id: \.id) { app in
                             HStack {
@@ -226,7 +226,7 @@ struct FirewallView: View {
                                     get: { model.isBlocked(app) },
                                     set: { model.setBlocked(app, $0) }))
                                     .toggleStyle(.switch).labelsHidden()
-                                    .help(T("Internetni o'chirish", "Block internet", "Заблокировать интернет"))
+                                    .help(T("Internetni öçiriş", "Block internet", "Заблокировать интернет"))
                             }
                             .padding(.vertical, 2)
                         }

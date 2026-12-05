@@ -268,12 +268,12 @@ final class AutoUpdater: ObservableObject {
             }
         } catch ReleaseFetcher.FetchError.http(404) {
             if silent { if !isAvailable { state = .idle } } else {
-                state = .failed(T("Hali reliz yo'q yoki repo yopiq", "No release yet, or the repo is private",
+                state = .failed(T("Hali reliz yöq yoki repo yopiq", "No release yet, or the repo is private",
                                   "Релизов пока нет или репозиторий закрыт"))
             }
         } catch {
             if silent { if !isAvailable { state = .idle } } else {
-                state = .failed(T("Internetni tekshiring", "Check your internet connection", "Проверьте интернет"))
+                state = .failed(T("Internetni tekşiring", "Check your internet connection", "Проверьте интернет"))
             }
         }
     }
@@ -281,7 +281,7 @@ final class AutoUpdater: ObservableObject {
     func install() async {
         guard let r = release else { return }
         guard Installer.canSelfUpdate() else {
-            state = .failed(T("Max Clean'ni Applications papkasiga ko'chirib, o'sha yerdan oching",
+            state = .failed(T("Max Cleanʼni Applications papkasiga köçirib, öşa yerdan oçing",
                               "Move Max Clean to the Applications folder and open it from there",
                               "Переместите Max Clean в «Программы» и откройте оттуда"))
             return
@@ -302,10 +302,10 @@ final class AutoUpdater: ObservableObject {
             try? FileManager.default.removeItem(at: dmg)
             try Installer.replaceAndRelaunch(with: staged)
         } catch Installer.InstallError.wrongApp {
-            state = .failed(T("Yuklangan fayl Max Clean emas — o'rnatilmadi", "The download isn't Max Clean — not installed",
+            state = .failed(T("Yuklangan fayl Max Clean emas — örnatilmadi", "The download isn't Max Clean — not installed",
                               "Загруженный файл — не Max Clean, установка отменена"))
         } catch {
-            state = .failed(T("Yangilab bo'lmadi: \(error.localizedDescription)", "Update failed: \(error.localizedDescription)",
+            state = .failed(T("Yangilab bölmadi: \(error.localizedDescription)", "Update failed: \(error.localizedDescription)",
                               "Не удалось обновить: \(error.localizedDescription)"))
         }
     }
@@ -338,9 +338,9 @@ struct UpdateCard: View {
                     Text(r.notes).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(6)
                 }
                 if !compact {
-                    Toggle(T("Yangilanishlarni avtomatik tekshirish", "Check for updates automatically",
+                    Toggle(T("Yangilanişlarni avtomatik tekşiriş", "Check for updates automatically",
                              "Автоматически проверять обновления"), isOn: $updater.autoCheck).toggleStyle(.switch)
-                    Toggle(T("Topilsa — o'zi o'rnatsin", "Install updates automatically", "Устанавливать автоматически"),
+                    Toggle(T("Topilsa — özi örnatsin", "Install updates automatically", "Устанавливать автоматически"),
                            isOn: $updater.autoInstall).toggleStyle(.switch).disabled(!updater.autoCheck)
                 }
             }
@@ -349,12 +349,12 @@ struct UpdateCard: View {
 
     var title: String {
         switch updater.state {
-        case .idle: return T("Yangilanish", "Updates", "Обновления")
-        case .checking: return T("Tekshirilmoqda…", "Checking…", "Проверка…")
-        case .upToDate: return T("Eng yangi versiya o'rnatilgan", "You're up to date", "Установлена последняя версия")
+        case .idle: return T("Yangilaniş", "Updates", "Обновления")
+        case .checking: return T("Tekşirilmoqda…", "Checking…", "Проверка…")
+        case .upToDate: return T("Eng yangi versiya örnatilgan", "You're up to date", "Установлена последняя версия")
         case .available(let v): return T("Yangi versiya: \(v)", "New version: \(v)", "Новая версия: \(v)")
         case .downloading(let p): return T("Yuklanmoqda… \(Int(p * 100))%", "Downloading… \(Int(p * 100))%", "Загрузка… \(Int(p * 100))%")
-        case .installing: return T("O'rnatilmoqda — ilova qayta ochiladi", "Installing — the app will relaunch", "Установка — приложение перезапустится")
+        case .installing: return T("Örnatilmoqda — ilova qayta oçiladi", "Installing — the app will relaunch", "Установка — приложение перезапустится")
         case .failed(let m): return m
         }
     }
@@ -362,12 +362,12 @@ struct UpdateCard: View {
     @ViewBuilder var action: some View {
         switch updater.state {
         case .available:
-            Button(T("Yangilash", "Update", "Обновить")) { Task { await updater.install() } }
+            Button(T("Yangilaş", "Update", "Обновить")) { Task { await updater.install() } }
                 .buttonStyle(GlowButtonStyle())
         case .checking, .downloading, .installing:
             ProgressView().controlSize(.small)
         default:
-            Button(T("Tekshirish", "Check", "Проверить")) { Task { await updater.check() } }
+            Button(T("Tekşiriş", "Check", "Проверить")) { Task { await updater.check() } }
                 .buttonStyle(GhostButtonStyle())
         }
     }

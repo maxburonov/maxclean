@@ -7,7 +7,7 @@ enum Lang: String, CaseIterable, Identifiable {
         switch self {
         case .en: return "English"
         case .ru: return "Русский"
-        case .uz: return "O'zbekcha"
+        case .uz: return "Özbekça"
         }
     }
     var localeID: String {
@@ -32,7 +32,7 @@ enum Lang: String, CaseIterable, Identifiable {
     }
 }
 
-/// Uch tildagi matn: T("o'zbekcha", "English", "Русский")
+/// Uch tildagi matn: T("özbekça", "English", "Русский")
 func T(_ uz: String, _ en: String, _ ru: String) -> String {
     switch Lang.current {
     case .uz: return uz

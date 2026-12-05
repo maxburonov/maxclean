@@ -333,11 +333,11 @@ struct FileRow: View {
             Button { QuickLook.preview(entry.url) } label: { Image(systemName: "eye") }
                 .buttonStyle(.borderless)
                 .opacity(hover ? 1 : 0.35)
-                .help(T("Ko'rib chiqish (Quick Look)", "Preview (Quick Look)", "Просмотр (Quick Look)"))
+                .help(T("Körib çiqiş (Quick Look)", "Preview (Quick Look)", "Просмотр (Quick Look)"))
             Button { FS.reveal(entry.url) } label: { Image(systemName: "magnifyingglass") }
                 .buttonStyle(.borderless)
                 .opacity(hover ? 1 : 0.35)
-                .help(T("Finder'da ko'rsatish", "Show in Finder", "Показать в Finder"))
+                .help(T("Finderʼda körsatiş", "Show in Finder", "Показать в Finder"))
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 6)

@@ -8,7 +8,7 @@ func pickFolder() -> URL? {
     p.canChooseDirectories = true
     p.canChooseFiles = false
     p.allowsMultipleSelection = false
-    p.prompt = T("Tanlash", "Choose", "Выбрать")
+    p.prompt = T("Tanlaş", "Choose", "Выбрать")
     return p.runModal() == .OK ? p.url : nil
 }
 
@@ -120,7 +120,7 @@ struct LargeFilesView: View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "doc.badge.ellipsis",
                        title: T("Katta va eski fayllar", "Large & Old Files", "Большие и старые файлы"),
-                       subtitle: T("Joyni eng ko'p egallayotgan fayllar — Logic loyihalari va .app paketlari ham",
+                       subtitle: T("Joyni eng köp egallayotgan fayllar — Logic loyihalari va .app paketlari ham",
                                    "Files that take the most space — including Logic projects and .app bundles",
                                    "Файлы, занимающие больше всего места — включая проекты Logic и .app"))
             Card {
@@ -137,31 +137,31 @@ struct LargeFilesView: View {
                         Text("1 GB").tag(1024)
                         Text("5 GB").tag(5120)
                     }.frame(width: 190)
-                    Picker(T("Yoshi", "Age", "Возраст"), selection: $model.olderThanDays) {
+                    Picker(T("Yoşi", "Age", "Возраст"), selection: $model.olderThanDays) {
                         Text(T("Har qanday", "Any", "Любой")).tag(0)
                         Text(T("1 oydan eski", "Older than 1 month", "Старше месяца")).tag(30)
                         Text(T("6 oydan eski", "Older than 6 months", "Старше 6 месяцев")).tag(180)
                         Text(T("1 yildan eski", "Older than 1 year", "Старше года")).tag(365)
                     }.frame(width: 240)
                     Spacer()
-                    Button(model.scanning ? T("Qidirilmoqda…", "Searching…", "Поиск…") : T("Qidirish", "Search", "Найти")) {
+                    Button(model.scanning ? T("Qidirilmoqda…", "Searching…", "Поиск…") : T("Qidiriş", "Search", "Найти")) {
                         model.scan()
                     }
                     .buttonStyle(GlowButtonStyle()).disabled(model.scanning)
                 }
             }
             if !model.files.isEmpty {
-                TextField(T("Nomi bo'yicha filtr", "Filter by name", "Фильтр по имени"), text: $model.filter)
+                TextField(T("Nomi böyiça filtr", "Filter by name", "Фильтр по имени"), text: $model.filter)
                     .textFieldStyle(.roundedBorder).frame(maxWidth: 300)
             }
             if model.scanning {
-                ProgressView(T("Fayllar ko'rib chiqilmoqda…", "Scanning files…", "Просмотр файлов…"))
+                ProgressView(T("Fayllar körib çiqilmoqda…", "Scanning files…", "Просмотр файлов…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.files.isEmpty {
                 EmptyState(icon: "doc.text.magnifyingglass",
                            text: model.scanned
                            ? T("Bunday fayl topilmadi", "No files match", "Таких файлов нет")
-                           : T("Papka va chegarani tanlab «Qidirish»ni bosing",
+                           : T("Papka va çegarani tanlab «Qidiriş»ni bosing",
                                "Choose a folder and limits, then press Search",
                                "Выберите папку и порог, затем нажмите «Найти»"))
             } else {
@@ -182,9 +182,9 @@ struct LargeFilesView: View {
                     if let m = model.message { Text(m).foregroundColor(Theme.green) }
                     Spacer()
                     if model.message != nil, UndoStore.count > 0 {
-                        Button(T("Qaytarish", "Undo", "Отменить")) { model.undo() }.buttonStyle(GhostButtonStyle())
+                        Button(T("Qaytariş", "Undo", "Отменить")) { model.undo() }.buttonStyle(GhostButtonStyle())
                     }
-                    Button(T("Savatga yuborish", "Move to Trash", "В Корзину")) { model.removeSelected() }
+                    Button(T("Savatga yuboriş", "Move to Trash", "В Корзину")) { model.removeSelected() }
                         .buttonStyle(GlowButtonStyle()).disabled(model.selectedSize == 0)
                 }
             }
@@ -311,7 +311,7 @@ struct DuplicatesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "doc.on.doc", title: T("Dublikatlar", "Duplicates", "Дубликаты"),
-                       subtitle: T("SHA-256 bilan bayt-bayt tekshiriladi — eng eski nusxa saqlanadi",
+                       subtitle: T("SHA-256 bilan bayt-bayt tekşiriladi — eng eski nusxa saqlanadi",
                                    "Verified byte-by-byte with SHA-256 — the oldest copy is kept",
                                    "Проверка по SHA-256 — самая старая копия сохраняется"))
             Card {
@@ -328,20 +328,20 @@ struct DuplicatesView: View {
                         Text("100 MB").tag(100)
                     }.frame(width: 190)
                     Spacer()
-                    Button(model.scanning ? T("Qidirilmoqda…", "Searching…", "Поиск…") : T("Qidirish", "Search", "Найти")) {
+                    Button(model.scanning ? T("Qidirilmoqda…", "Searching…", "Поиск…") : T("Qidiriş", "Search", "Найти")) {
                         model.scan()
                     }
                     .buttonStyle(GlowButtonStyle()).disabled(model.scanning)
                 }
             }
             if model.scanning {
-                ProgressView(T("Fayllar solishtirilmoqda…", "Comparing files…", "Сравнение файлов…"))
+                ProgressView(T("Fayllar soliştirilmoqda…", "Comparing files…", "Сравнение файлов…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.groups.isEmpty {
                 EmptyState(icon: "doc.on.doc",
                            text: model.scanned
                            ? T("Dublikat topilmadi", "No duplicates found", "Дубликатов нет")
-                           : T("Papkani tanlab «Qidirish»ni bosing", "Choose a folder and press Search", "Выберите папку и нажмите «Найти»"))
+                           : T("Papkani tanlab «Qidiriş»ni bosing", "Choose a folder and press Search", "Выберите папку и нажмите «Найти»"))
             } else {
                 ScrollView {
                     LazyVStack(spacing: 10) {
@@ -353,7 +353,7 @@ struct DuplicatesView: View {
                                                "\(g.files.count) copies · \(Format.bytes(g.size)) each",
                                                "\(g.files.count) копии · по \(Format.bytes(g.size))")).font(.system(size: 15.5, weight: .semibold))
                                         Spacer()
-                                        Text(T("Ortiqcha: \(Format.bytes(g.wasted))",
+                                        Text(T("Ortiqça: \(Format.bytes(g.wasted))",
                                                "Wasted: \(Format.bytes(g.wasted))",
                                                "Лишнее: \(Format.bytes(g.wasted))")).foregroundColor(Theme.orange)
                                     }
@@ -370,14 +370,14 @@ struct DuplicatesView: View {
                         Text(T("Tanlangan: \(Format.bytes(model.selectedSize))",
                                "Selected: \(Format.bytes(model.selectedSize))",
                                "Выбрано: \(Format.bytes(model.selectedSize))")).font(.system(size: 15.5, weight: .semibold))
-                        Text(T("\(model.groups.count) guruh · ortiqcha \(Format.bytes(model.wasted))",
+                        Text(T("\(model.groups.count) guruh · ortiqça \(Format.bytes(model.wasted))",
                                "\(model.groups.count) groups · \(Format.bytes(model.wasted)) wasted",
                                "\(model.groups.count) групп · лишнее \(Format.bytes(model.wasted))"))
                             .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     if let m = model.message { Text(m).foregroundColor(Theme.green) }
                     Spacer()
-                    Button(T("Savatga yuborish", "Move to Trash", "В Корзину")) { model.removeSelected() }
+                    Button(T("Savatga yuboriş", "Move to Trash", "В Корзину")) { model.removeSelected() }
                         .buttonStyle(GlowButtonStyle()).disabled(model.selectedSize == 0)
                 }
             }
@@ -463,7 +463,7 @@ final class DevModel: ObservableObject {
             let r = await Task.detached { Remover.remove(sel, permanently: true) }.value
             let failed = Set(r.failed)
             self.items.removeAll { $0.selected && !failed.contains($0.url) }
-            self.message = T("\(Format.bytes(r.freed)) bo'shatildi. Qayta kerak bo'lsa: npm install / pod install.",
+            self.message = T("\(Format.bytes(r.freed)) böşatildi. Qayta kerak bölsa: npm install / pod install.",
                              "\(Format.bytes(r.freed)) freed. Need it again? npm install / pod install.",
                              "Освобождено \(Format.bytes(r.freed)). Понадобится снова — npm install / pod install.")
         }
@@ -476,7 +476,7 @@ struct DevView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "chevron.left.forwardslash.chevron.right",
-                       title: T("Dasturchi keraksizlari", "Developer Junk", "Мусор разработчика"),
+                       title: T("Dasturçi keraksizlari", "Developer Junk", "Мусор разработчика"),
                        subtitle: T("node_modules, Pods, venv, Rust target, .build — 30 kundan eski loyihalar avtomatik belgilanadi",
                                    "node_modules, Pods, venv, Rust target, .build — projects untouched for 30+ days are preselected",
                                    "node_modules, Pods, venv, Rust target, .build — проекты старше 30 дней выбраны автоматически"))
@@ -488,7 +488,7 @@ struct DevView: View {
                         Label(shortPath(model.root), systemImage: "folder")
                     }.buttonStyle(GhostButtonStyle())
                     Spacer()
-                    Button(model.scanning ? T("Qidirilmoqda…", "Searching…", "Поиск…") : T("Qidirish", "Search", "Найти")) {
+                    Button(model.scanning ? T("Qidirilmoqda…", "Searching…", "Поиск…") : T("Qidiriş", "Search", "Найти")) {
                         model.scan()
                     }
                     .buttonStyle(GlowButtonStyle()).disabled(model.scanning)
@@ -500,8 +500,8 @@ struct DevView: View {
             } else if model.items.isEmpty {
                 EmptyState(icon: "hammer",
                            text: model.scanned
-                           ? T("Hech narsa topilmadi", "Nothing found", "Ничего не найдено")
-                           : T("«Qidirish»ni bosing", "Press Search", "Нажмите «Найти»"))
+                           ? T("Heç narsa topilmadi", "Nothing found", "Ничего не найдено")
+                           : T("«Qidiriş»ni bosing", "Press Search", "Нажмите «Найти»"))
             } else {
                 List(model.items) { f in FileRow(entry: f, toggle: { model.toggle(f.id) }) }
                     .scrollContentBackground(.hidden)
@@ -515,7 +515,7 @@ struct DevView: View {
                     }
                     if let m = model.message { Text(m).foregroundColor(Theme.green) }
                     Spacer()
-                    Button(T("O'chirish", "Delete", "Удалить")) { model.removeSelected() }
+                    Button(T("Öçiriş", "Delete", "Удалить")) { model.removeSelected() }
                         .buttonStyle(GlowButtonStyle()).disabled(model.selectedSize == 0)
                 }
             }

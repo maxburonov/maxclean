@@ -147,7 +147,7 @@ final class LicenseModel: ObservableObject {
                 }
             } catch where silent {
             } catch {
-                self.error = T("Internetga ulanib bo'lmadi. Ulanishni tekshirib, qayta urinib ko'ring.",
+                self.error = T("Internetga ulanib bölmadi. Ulanişni tekşirib, qayta urinib köring.",
                                "Couldn't reach the server. Check your internet and try again.",
                                "Нет связи с сервером. Проверьте интернет и попробуйте снова.")
             }
@@ -182,19 +182,19 @@ final class LicenseModel: ObservableObject {
 
     static func message(_ code: String?) -> String {
         switch code {
-        case "not-found": return T("Bunday kalit topilmadi. Kalitni to'g'ri kiritganingizni tekshiring.",
+        case "not-found": return T("Bunday kalit topilmadi. Kalitni töğri kiritganingizni tekşiring.",
                                    "Key not found. Please check it.", "Ключ не найден. Проверьте его.")
-        case "used": return T("Bu kalit boshqa kompyuterda faollashtirilgan.", "This key is already activated on another Mac.",
+        case "used": return T("Bu kalit boşqa kompyuterda faollaştirilgan.", "This key is already activated on another Mac.",
                               "Этот ключ уже активирован на другом Mac.")
-        case "tampered": return T("Dastur fayli o'zgartirilgan. Max Clean'ni rasmiy havoladan qayta yuklab o'rnating.",
+        case "tampered": return T("Dastur fayli özgartirilgan. Max Cleanʼni rasmiy havoladan qayta yuklab örnating.",
                                   "The app file has been modified. Please reinstall Max Clean from the official link.",
                                   "Файл приложения изменён. Переустановите Max Clean с официальной ссылки.")
         case "expired": return T("Bu kalitning muddati tugagan. Yangi kalit oling.", "This key has expired. Please get a new key.",
                                  "Срок действия ключа истёк. Получите новый ключ.")
         case "revoked": return T("Bu kalit bekor qilingan.", "This key has been revoked.", "Этот ключ отозван.")
-        case "wrong-product": return T("Bu kalit boshqa Max dasturi uchun.", "This key is for another Max app.",
+        case "wrong-product": return T("Bu kalit boşqa Max dasturi uçun.", "This key is for another Max app.",
                                        "Этот ключ для другого приложения Max.")
-        default: return T("Faollashtirib bo'lmadi. Keyinroq urinib ko'ring.", "Activation failed. Try again later.",
+        default: return T("Faollaştirib bölmadi. Keyinroq urinib köring.", "Activation failed. Try again later.",
                           "Не удалось активировать. Попробуйте позже.")
         }
     }
@@ -212,9 +212,9 @@ struct ActivationView: View {
             HStack(spacing: 56) {
                 IMacArt().scaleEffect(0.8).frame(width: 360, height: 340)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(T("Max Clean'ni faollashtiring", "Activate Max Clean", "Активируйте Max Clean"))
+                    Text(T("Max Cleanʼni faollaştiring", "Activate Max Clean", "Активируйте Max Clean"))
                         .font(.system(size: 38, weight: .light)).tracking(-0.5)
-                    Text(T("Sizga berilgan kalitni kiriting. Kalit faqat shu kompyuterga bog'lanadi.",
+                    Text(T("Sizga berilgan kalitni kiriting. Kalit faqat şu kompyuterga boğlanadi.",
                            "Enter the key you were given. It will be tied to this Mac only.",
                            "Введите полученный ключ. Он привяжется только к этому Mac."))
                         .font(.system(size: 15)).foregroundStyle(Theme.muted).padding(.top, 10)
@@ -232,7 +232,7 @@ struct ActivationView: View {
                             .font(.system(size: 13)).foregroundColor(Theme.red).padding(.top, 10)
                     }
                     HStack(spacing: 14) {
-                        Button(license.busy ? T("Tekshirilmoqda…", "Checking…", "Проверка…") : T("Faollashtirish", "Activate", "Активировать")) {
+                        Button(license.busy ? T("Tekşirilmoqda…", "Checking…", "Проверка…") : T("Faollaştiriş", "Activate", "Активировать")) {
                             license.activate(key)
                         }
                         .buttonStyle(GlowButtonStyle())
@@ -240,7 +240,7 @@ struct ActivationView: View {
                         if license.busy { ProgressView().controlSize(.small) }
                     }
                     .padding(.top, 20)
-                    Text(T("Bir marta internet kerak. Keyin internetsiz ham ishlaydi.",
+                    Text(T("Bir marta internet kerak. Keyin internetsiz ham işlaydi.",
                            "Needs internet once. Works offline afterwards.",
                            "Интернет нужен один раз. Дальше работает офлайн."))
                         .font(.system(size: 12.5)).foregroundStyle(Theme.muted).padding(.top, 16)

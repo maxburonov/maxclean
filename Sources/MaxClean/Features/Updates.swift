@@ -185,8 +185,8 @@ struct UpdatesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "arrow.down.app",
-                       title: T("Yangilanishlar", "Updates", "Обновления"),
-                       subtitle: T("O'rnatilgan ilovalarning yangi versiyalarini tekshiradi",
+                       title: T("Yangilanişlar", "Updates", "Обновления"),
+                       subtitle: T("Örnatilgan ilovalarning yangi versiyalarini tekşiradi",
                                    "Checks installed apps for newer versions",
                                    "Проверяет новые версии установленных приложений")) {
                 HStack {
@@ -195,7 +195,7 @@ struct UpdatesView: View {
                             model.openAppStoreUpdates()
                         }.buttonStyle(GhostButtonStyle())
                     }
-                    Button(model.checking ? T("Tekshirilmoqda…", "Checking…", "Проверка…") : T("Tekshirish", "Check", "Проверить")) {
+                    Button(model.checking ? T("Tekşirilmoqda…", "Checking…", "Проверка…") : T("Tekşiriş", "Check", "Проверить")) {
                         model.check()
                     }
                     .buttonStyle(GlowButtonStyle()).disabled(model.checking)
@@ -205,17 +205,17 @@ struct UpdatesView: View {
                 VStack(spacing: 14) {
                     Spacer()
                     ScanProgressRing(progress: model.progress)
-                    Text(T("\(model.checkedCount) ta ilova tekshirilmoqda…", "Checking \(model.checkedCount) apps…",
+                    Text(T("\(model.checkedCount) ta ilova tekşirilmoqda…", "Checking \(model.checkedCount) apps…",
                            "Проверка \(model.checkedCount) приложений…")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if !model.checked {
                 EmptyState(icon: "arrow.down.app",
-                           text: T("«Tekshirish»ni bosing. Internet kerak bo'ladi.", "Press Check. Requires internet.",
+                           text: T("«Tekşiriş»ni bosing. Internet kerak böladi.", "Press Check. Requires internet.",
                                    "Нажмите «Проверить». Нужен интернет."))
             } else if model.updates.isEmpty {
                 EmptyState(icon: "checkmark.seal",
-                           text: T("Hamma ilovalar eng yangi versiyada (\(model.checkedCount) ta tekshirildi).",
+                           text: T("Hamma ilovalar eng yangi versiyada (\(model.checkedCount) ta tekşirildi).",
                                    "All apps are up to date (\(model.checkedCount) checked).",
                                    "Все приложения обновлены (проверено \(model.checkedCount))."))
             } else {
@@ -235,12 +235,12 @@ struct UpdatesView: View {
                                         .font(.system(size: 12.5))
                                     }
                                     Spacer()
-                                    Button(T("Ilovani ochish", "Open app", "Открыть")) { model.openApp(u) }
+                                    Button(T("Ilovani oçiş", "Open app", "Открыть")) { model.openApp(u) }
                                         .buttonStyle(GhostButtonStyle())
-                                        .help(T("Ko'p ilovalar ochilganda o'zi yangilanishni taklif qiladi",
+                                        .help(T("Köp ilovalar oçilganda özi yangilanişni taklif qiladi",
                                                 "Most apps offer to update themselves when opened",
                                                 "Большинство приложений предлагают обновиться при запуске"))
-                                    Button(T("Yuklab olish", "Download", "Скачать")) { model.download(u) }
+                                    Button(T("Yuklab oliş", "Download", "Скачать")) { model.download(u) }
                                         .buttonStyle(GlowButtonStyle())
                                 }
                             }
@@ -248,7 +248,7 @@ struct UpdatesView: View {
                         }
                     }
                 }
-                Text(T("Faqat Sparkle orqali yangilanadigan ilovalar tekshiriladi. App Store ilovalari — App Store'da.",
+                Text(T("Faqat Sparkle orqali yangilanadigan ilovalar tekşiriladi. App Store ilovalari — App Storeʼda.",
                        "Only apps that update via Sparkle are checked. App Store apps update in the App Store.",
                        "Проверяются приложения, обновляемые через Sparkle. Приложения App Store — в App Store."))
                     .font(.system(size: 12.5)).foregroundStyle(Theme.muted)

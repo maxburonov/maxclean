@@ -46,25 +46,25 @@ enum DiskAnalyzer {
         let p = path.lowercased()
         let homeCaches: String = FS.home.path.lowercased() + "/library/caches"
         let rules: [(String, String, Bool, Panel?)] = [
-            ("/application support/claude", T("Claude (VM). Tozalasangiz, Claude kerak bo'lganda qayta yuklaydi.",
+            ("/application support/claude", T("Claude (VM). Tozalasangiz, Claude kerak bölganda qayta yuklaydi.",
                                                "Claude (VM). If cleaned, Claude re-downloads it when needed.",
                                                "Claude (VM). Если очистить, Claude скачает заново при необходимости."), false, .junk),
-            ("wondershare filmora", T("Filmora render va proxy keshi. Filmora → Sozlamalar → Keshni tozalash.",
+            ("wondershare filmora", T("Filmora render va proxy keşi. Filmora → Sozlamalar → Keşni tozalaş.",
                                       "Filmora render/proxy cache. Filmora → Preferences → Clear cache.",
                                       "Кэш рендера Filmora. Filmora → Настройки → Очистить кэш."), false, nil),
-            ("/application support/logic", T("Logic kutubxonasi. Logic Pro → Sound Library → Relocate bilan T9 ga ko'chiring.",
+            ("/application support/logic", T("Logic kutubxonasi. Logic Pro → Sound Library → Relocate bilan T9 ga köçiring.",
                          "Logic library. Use Logic Pro → Sound Library → Relocate to move it to an external disk.",
                          "Библиотека Logic. Logic Pro → Sound Library → Relocate — перенесите на внешний диск."), false, nil),
-            ("garageband", T("GarageBand kutubxonasi. Ishlatmasangiz, GarageBand'ni o'chirish bilan ketadi.",
+            ("garageband", T("GarageBand kutubxonasi. Işlatmasangiz, GarageBandʼni öçiriş bilan ketadi.",
                              "GarageBand library. If you don't use it, remove GarageBand.",
                              "Библиотека GarageBand. Не пользуетесь — удалите GarageBand."), false, .uninstaller),
-            ("native instruments", T("Native Instruments kutubxonalari. Native Access orqali tashqi diskka ko'chiring.",
+            ("native instruments", T("Native Instruments kutubxonalari. Native Access orqali taşqi diskka köçiring.",
                                      "Native Instruments libraries. Move them to an external disk via Native Access.",
                                      "Библиотеки Native Instruments. Перенесите через Native Access на внешний диск."), false, nil),
-            ("spectrasonics", T("Spectrasonics (Omnisphere) kutubxonasi — tashqi diskka ko'chirsa bo'ladi.",
+            ("spectrasonics", T("Spectrasonics (Omnisphere) kutubxonasi — taşqi diskka köçirsa böladi.",
                                 "Spectrasonics (Omnisphere) library — can be moved to an external disk.",
                                 "Библиотека Spectrasonics — можно перенести на внешний диск."), false, nil),
-            ("/developer/coresimulator", T("Xcode simulyatorlari — Dasturchi keraksizlari bo'limida tozalang.",
+            ("/developer/coresimulator", T("Xcode simulyatorlari — Dasturçi keraksizlari bölimida tozalang.",
                                            "Xcode simulators — clean them in Developer Junk.",
                                            "Симуляторы Xcode — очистите в «Мусор разработчика»."), true, .dev),
             ("/developer/xcode", T("Xcode fayllari (DerivedData, qurilma fayllari) — xavfsiz tozalanadi.",
@@ -76,32 +76,32 @@ enum DiskAnalyzer {
             ("mobile documents", T("iCloud Drive fayllari. iCloud sozlamalarida «Optimize Mac Storage»ni yoqing.",
                                    "iCloud Drive files. Turn on \"Optimize Mac Storage\" in iCloud settings.",
                                    "Файлы iCloud Drive. Включите «Оптимизировать хранилище Mac»."), false, nil),
-            ("/library/messages", T("Xabarlar biriktirmalari. Xabarlar → Sozlamalar → xabarlarni saqlash muddatini qisqartiring.",
+            ("/library/messages", T("Xabarlar biriktirmalari. Xabarlar → Sozlamalar → xabarlarni saqlaş muddatini qisqartiring.",
                                     "Messages attachments. Messages → Settings → keep messages for a shorter time.",
                                     "Вложения «Сообщений». Сократите срок хранения сообщений."), false, nil),
-            ("mobilesync/backup", T("iPhone zaxira nusxalari — eskilarini Tizim keraksizlari'da o'chiring.",
+            ("mobilesync/backup", T("iPhone zaxira nusxalari — eskilarini Tizim keraksizlariʼda öçiring.",
                                     "iPhone backups — delete old ones in System Junk.",
                                     "Бэкапы iPhone — удалите старые в «Системный мусор»."), true, .junk),
-            ("/actions-runner", T("GitHub build-server — qoldiqlari Tizim keraksizlari'da tozalanadi.",
+            ("/actions-runner", T("GitHub build-server — qoldiqlari Tizim keraksizlariʼda tozalanadi.",
                                   "GitHub runner — its leftovers are cleaned in System Junk.",
                                   "GitHub runner — остатки очищаются в «Системный мусор»."), true, .junk),
-            ("/.cache", T("Python/AI keshi — Tizim keraksizlari'da ko'rib chiqing.",
+            ("/.cache", T("Python/AI keşi — Tizim keraksizlariʼda körib çiqing.",
                           "Python/AI cache — review it in System Junk.",
                           "Кэш Python/AI — смотрите в «Системный мусор»."), false, .junk),
-            ("/downloads", T("Yuklab olinganlar — eski va katta fayllarni Katta fayllar'da ko'rib chiqing.",
+            ("/downloads", T("Yuklab olinganlar — eski va katta fayllarni Katta fayllarʼda körib çiqing.",
                              "Downloads — review old and large files in Large Files.",
                              "Загрузки — пересмотрите старые и большие файлы."), false, .large),
-            ("/movies", T("Videolar — keraklilarini T9 kabi tashqi diskka ko'chiring.",
+            ("/movies", T("Videolar — keraklilarini T9 kabi taşqi diskka köçiring.",
                           "Videos — move the ones you keep to an external disk.",
                           "Видео — перенесите нужные на внешний диск."), false, .large),
-            ("/music", T("Musiqa va loyihalar — tugallanganlarini tashqi diskka ko'chiring.",
+            ("/music", T("Musiqa va loyihalar — tugallanganlarini taşqi diskka köçiring.",
                          "Music and projects — move finished ones to an external disk.",
                          "Музыка и проекты — завершённые перенесите на внешний диск."), false, .large),
             ("/pictures", T("Rasmlar. Photos → Sozlamalar → iCloud → «Optimize Mac Storage».",
                             "Pictures. Photos → Settings → iCloud → \"Optimize Mac Storage\".",
                             "Фото. Фото → Настройки → iCloud → «Оптимизировать хранилище»."), false, nil),
-            (homeCaches, T("Keshlar — xavfsiz tozalanadi.", "Caches — safe to clean.", "Кэши — можно очистить."), true, .junk),
-            ("/.trash", T("Savat — bo'shatilmaguncha joy egallaydi.", "Trash — takes space until emptied.",
+            (homeCaches, T("Keşlar — xavfsiz tozalanadi.", "Caches — safe to clean.", "Кэши — можно очистить."), true, .junk),
+            ("/.trash", T("Savat — böşatilmagunça joy egallaydi.", "Trash — takes space until emptied.",
                           "Корзина — занимает место, пока не очищена."), true, .junk)
         ]
         for (needle, advice, safe, panel) in rules where p.contains(needle) { return (advice, safe, panel) }
@@ -186,7 +186,7 @@ enum DiskAnalyzer {
         r.slices = [
             DiskSlice(id: "apps", name: T("Ilovalar", "Applications", "Приложения"), size: appsSize, colorIndex: 0),
             DiskSlice(id: "user", name: T("Sizning fayllaringiz", "Your files", "Ваши файлы"), size: userFiles, colorIndex: 1),
-            DiskSlice(id: "appdata", name: T("Ilova ma'lumotlari", "App data", "Данные приложений"), size: appData, colorIndex: 2),
+            DiskSlice(id: "appdata", name: T("Ilova maʼlumotlari", "App data", "Данные приложений"), size: appData, colorIndex: 2),
             DiskSlice(id: "libs", name: T("Kutubxonalar (samplelar, plaginlar)", "Libraries (samples, plug-ins)", "Библиотеки (сэмплы, плагины)"),
                       size: libraries, colorIndex: 3),
             DiskSlice(id: "purge", name: T("Snapshotlar / tozalanadigan", "Snapshots / purgeable", "Снимки / очищаемое"),
@@ -257,7 +257,7 @@ final class DiskAnalyzerModel: ObservableObject {
                 if n <= after { break }
                 after = n
             }
-            message = T("Snapshotlar o'chirildi. Bo'shagan joy: \(Format.bytes(max(after - before, 0)))",
+            message = T("Snapshotlar öçirildi. Böşagan joy: \(Format.bytes(max(after - before, 0)))",
                         "Snapshots deleted. Space freed: \(Format.bytes(max(after - before, 0)))",
                         "Снимки удалены. Освобождено: \(Format.bytes(max(after - before, 0)))")
             analyze()
@@ -299,7 +299,7 @@ struct DiskBar: View {
                 }
                 HStack(spacing: 6) {
                     Circle().fill(Color.white.opacity(0.25)).frame(width: 9, height: 9)
-                    Text(T("Bo'sh", "Free", "Свободно")).font(.system(size: 12.5))
+                    Text(T("Böş", "Free", "Свободно")).font(.system(size: 12.5))
                     Text(Format.bytes(report.free)).font(.system(size: 12.5, weight: .semibold))
                 }
             }
@@ -315,10 +315,10 @@ struct DiskAnalyzerView: View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "chart.bar.doc.horizontal",
                        title: T("Disk tahlili", "Disk Analyzer", "Анализ диска"),
-                       subtitle: T("Joy qayerga ketganini va har biri bilan nima qilish kerakligini ko'rsatadi",
+                       subtitle: T("Joy qayerga ketganini va har biri bilan nima qiliş kerakligini körsatadi",
                                    "Shows where your space went and what to do about each part",
                                    "Показывает, куда ушло место и что с этим делать")) {
-                Button(model.analyzing ? T("Tahlil qilinmoqda…", "Analyzing…", "Анализ…") : T("Tahlil qilish", "Analyze", "Анализировать")) {
+                Button(model.analyzing ? T("Tahlil qilinmoqda…", "Analyzing…", "Анализ…") : T("Tahlil qiliş", "Analyze", "Анализировать")) {
                     model.analyze()
                 }
                 .buttonStyle(GlowButtonStyle()).disabled(model.analyzing)
@@ -329,7 +329,7 @@ struct DiskAnalyzerView: View {
                 VStack(spacing: 14) {
                     Spacer()
                     ScanProgressRing(progress: model.progress)
-                    Text(T("Disk o'lchanmoqda…", "Measuring the disk…", "Измерение диска…")).foregroundStyle(Theme.muted)
+                    Text(T("Disk ölçanmoqda…", "Measuring the disk…", "Измерение диска…")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if let r = model.report {
@@ -353,10 +353,10 @@ struct DiskAnalyzerView: View {
                             ActionRow(icon: "clock.arrow.circlepath", color: Theme.orange,
                                       title: T("\(r.snapshots) ta Time Machine snapshoti", "\(r.snapshots) Time Machine snapshots",
                                                "Снимков Time Machine: \(r.snapshots)"),
-                                      detail: T("O'chirilgan fayllar ichida saqlanib, joyni ushlab turibdi (~\(Format.bytes(r.purgeable))).",
+                                      detail: T("Öçirilgan fayllar içida saqlanib, joyni uşlab turibdi (~\(Format.bytes(r.purgeable))).",
                                                 "They keep deleted files around and hold space (~\(Format.bytes(r.purgeable))).",
                                                 "Хранят удалённые файлы и держат место (~\(Format.bytes(r.purgeable)))."),
-                                      button: T("O'chirish", "Delete", "Удалить")) { model.deleteSnapshots() }
+                                      button: T("Öçiriş", "Delete", "Удалить")) { model.deleteSnapshots() }
                                 .fadeIn(0.05)
                         }
 
@@ -364,11 +364,11 @@ struct DiskAnalyzerView: View {
                             Card {
                                 VStack(alignment: .leading, spacing: 8) {
                                     HStack {
-                                        Label(T("3 oydan beri ochilmagan ilovalar", "Apps unused for 3+ months", "Не открывались 3+ месяца"),
+                                        Label(T("3 oydan beri oçilmagan ilovalar", "Apps unused for 3+ months", "Не открывались 3+ месяца"),
                                               systemImage: "moon.zzz").font(.system(size: 15.5, weight: .semibold))
                                         Spacer()
                                         Text(Format.bytes(r.unusedApps.reduce(0) { $0 + $1.size })).font(.system(size: 15.5, weight: .semibold))
-                                        Button(T("Ko'rib chiqish", "Review", "Посмотреть")) { go(.uninstaller) }
+                                        Button(T("Körib çiqiş", "Review", "Посмотреть")) { go(.uninstaller) }
                                             .buttonStyle(GhostButtonStyle())
                                     }
                                     ForEach(r.unusedApps.prefix(6)) { a in
@@ -376,7 +376,7 @@ struct DiskAnalyzerView: View {
                                             Image(nsImage: IconCache.icon(a.app.url.path)).resizable().frame(width: 22, height: 22)
                                             Text(a.app.name)
                                             Spacer()
-                                            Text(a.lastUsed.map { Format.relative($0) } ?? T("hech qachon", "never", "никогда"))
+                                            Text(a.lastUsed.map { Format.relative($0) } ?? T("heç qaçon", "never", "никогда"))
                                                 .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                                             Text(Format.bytes(a.size)).font(.system(size: 14, weight: .medium)).frame(width: 80, alignment: .trailing)
                                         }
@@ -395,7 +395,7 @@ struct DiskAnalyzerView: View {
                                         HStack {
                                             Text(f.url.lastPathComponent).font(.system(size: 14.5, weight: .semibold))
                                             if f.safe {
-                                                Text(T("tozalasa bo'ladi", "safe to clean", "можно чистить")).font(.system(size: 11.5, weight: .semibold))
+                                                Text(T("tozalasa böladi", "safe to clean", "можно чистить")).font(.system(size: 11.5, weight: .semibold))
                                                     .padding(.horizontal, 6).padding(.vertical, 2)
                                                     .background(Capsule().fill(Theme.green.opacity(0.18))).foregroundColor(Theme.green)
                                             }
@@ -408,7 +408,7 @@ struct DiskAnalyzerView: View {
                                     Spacer()
                                     Text(Format.bytes(f.size)).font(.system(size: 14, weight: .semibold))
                                     if let p = f.panel {
-                                        Button(T("Hal qilish", "Fix", "Исправить")) { go(p) }.buttonStyle(GhostButtonStyle())
+                                        Button(T("Hal qiliş", "Fix", "Исправить")) { go(p) }.buttonStyle(GhostButtonStyle())
                                     }
                                     Button { FS.reveal(f.url) } label: { Image(systemName: "magnifyingglass") }
                                         .buttonStyle(.borderless)
@@ -420,7 +420,7 @@ struct DiskAnalyzerView: View {
                 }
             } else {
                 EmptyState(icon: "chart.bar.doc.horizontal",
-                           text: T("«Tahlil qilish»ni bosing — 1–2 daqiqa", "Press Analyze — takes 1–2 minutes",
+                           text: T("«Tahlil qiliş»ni bosing — 1–2 daqiqa", "Press Analyze — takes 1–2 minutes",
                                    "Нажмите «Анализировать» — 1–2 минуты"))
             }
         }

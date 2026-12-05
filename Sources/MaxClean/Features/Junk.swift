@@ -38,14 +38,14 @@ extension JunkSpec {
     ]
 
     static var all: [JunkSpec] { [
-        JunkSpec(name: T("Foydalanuvchi keshlari", "User caches", "Кэши пользователя"), icon: "archivebox",
-                 detail: T("Ilovalar qayta yaratadigan vaqtinchalik fayllar", "Temporary files apps recreate on their own", "Временные файлы, которые приложения создают заново"),
+        JunkSpec(name: T("Foydalanuvçi keşlari", "User caches", "Кэши пользователя"), icon: "archivebox",
+                 detail: T("Ilovalar qayta yaratadigan vaqtinçalik fayllar", "Temporary files apps recreate on their own", "Временные файлы, которые приложения создают заново"),
                  roots: ["~/Library/Caches"], mode: .children,
                  skip: BrowserDef.cacheTopNames.union(["com.apple.bird", "CloudKit", "com.apple.HomeKit", "FamilyCircle",
                         "com.apple.ap.adprivacyd", "uz.max.clean", "com.apple.akd",
                         "com.anthropic.claudefordesktop", "claude-cli-nodejs"])),
         JunkSpec(name: T("Claude va AI ilovalar", "Claude & AI apps", "Claude и AI-приложения"), icon: "brain",
-                 detail: T("Claude Desktop keshi va VM obrazlari (kerak bo'lsa qayta yuklanadi)", "Claude Desktop cache and VM images (re-downloaded when needed)", "Кэш Claude Desktop и образы VM (скачаются заново при необходимости)"),
+                 detail: T("Claude Desktop keşi va VM obrazlari (kerak bölsa qayta yuklanadi)", "Claude Desktop cache and VM images (re-downloaded when needed)", "Кэш Claude Desktop и образы VM (скачаются заново при необходимости)"),
                  roots: ["~/Library/Application Support/Claude/vm_bundles",
                          "~/Library/Application Support/Claude/Cache",
                          "~/Library/Application Support/Claude/Code Cache",
@@ -56,29 +56,29 @@ extension JunkSpec {
                          "~/Library/Caches/claude-cli-nodejs",
                          "~/Library/Application Support/ChatGPT/Cache"],
                  mode: .whole),
-        JunkSpec(name: T("Electron ilovalar keshi", "Electron app caches", "Кэш Electron-приложений"), icon: "bolt.horizontal.circle",
-                 detail: T("Slack, Discord, VS Code, Telegram, Figma va boshqalar keshi", "Slack, Discord, VS Code, Telegram, Figma and more", "Slack, Discord, VS Code, Telegram, Figma и другие"),
+        JunkSpec(name: T("Electron ilovalar keşi", "Electron app caches", "Кэш Electron-приложений"), icon: "bolt.horizontal.circle",
+                 detail: T("Slack, Discord, VS Code, Telegram, Figma va boşqalar keşi", "Slack, Discord, VS Code, Telegram, Figma and more", "Slack, Discord, VS Code, Telegram, Figma и другие"),
                  roots: ["~/Library/Application Support"], mode: .electronCaches,
                  skip: ["Claude", "ChatGPT", "MaxClean", "Google", "Microsoft Edge", "BraveSoftware",
                         "com.operasoftware.Opera", "Arc", "Yandex", "Firefox"]),
-        JunkSpec(name: T("Foydalanuvchi loglari", "User logs", "Логи пользователя"), icon: "doc.text",
+        JunkSpec(name: T("Foydalanuvçi loglari", "User logs", "Логи пользователя"), icon: "doc.text",
                  detail: T("Ilova jurnallari va crash hisobotlari", "App logs and crash reports", "Журналы приложений и отчёты о сбоях"),
                  roots: ["~/Library/Logs"], mode: .children, skip: ["Claude"]),
         JunkSpec(name: T("Tizim loglari", "System logs", "Системные логи"), icon: "server.rack",
                  detail: T("Diagnostika hisobotlari", "Diagnostic reports", "Диагностические отчёты"),
                  roots: ["/Library/Logs/DiagnosticReports"], mode: .children),
         JunkSpec(name: T("Xcode keraksizlari", "Xcode junk", "Мусор Xcode"), icon: "hammer",
-                 detail: T("DerivedData, eski qurilma fayllari, simulator keshi", "DerivedData, old device support, simulator cache", "DerivedData, старые файлы устройств, кэш симулятора"),
+                 detail: T("DerivedData, eski qurilma fayllari, simulator keşi", "DerivedData, old device support, simulator cache", "DerivedData, старые файлы устройств, кэш симулятора"),
                  roots: ["~/Library/Developer/Xcode/DerivedData",
                          "~/Library/Developer/Xcode/iOS DeviceSupport",
                          "~/Library/Developer/Xcode/macOS DeviceSupport",
                          "~/Library/Developer/Xcode/watchOS DeviceSupport"],
                  mode: .children),
-        JunkSpec(name: T("Simulator keshi", "Simulator cache", "Кэш симулятора"), icon: "iphone",
-                 detail: T("CoreSimulator keshlari", "CoreSimulator caches", "Кэши CoreSimulator"),
+        JunkSpec(name: T("Simulator keşi", "Simulator cache", "Кэш симулятора"), icon: "iphone",
+                 detail: T("CoreSimulator keşlari", "CoreSimulator caches", "Кэши CoreSimulator"),
                  roots: ["~/Library/Developer/CoreSimulator/Caches"], mode: .whole),
         JunkSpec(name: T("Paket menejerlari", "Package managers", "Пакетные менеджеры"), icon: "shippingbox",
-                 detail: T("npm, pnpm, Gradle, pip, Go va boshqa yuklab olish keshlari", "npm, pnpm, Gradle, pip, Go and other download caches", "Кэши загрузок npm, pnpm, Gradle, pip, Go и др."),
+                 detail: T("npm, pnpm, Gradle, pip, Go va boşqa yuklab oliş keşlari", "npm, pnpm, Gradle, pip, Go and other download caches", "Кэши загрузок npm, pnpm, Gradle, pip, Go и др."),
                  roots: ["~/.npm/_cacache", "~/.pnpm-store", "~/.gradle/caches",
                          "~/.cache/pip", "~/.cache/huggingface/xet", "~/go/pkg/mod/cache",
                          "~/.cargo/registry/cache", "~/.bun/install/cache"],
@@ -87,33 +87,33 @@ extension JunkSpec {
                  detail: T("Mail yuklab olgan nusxalar (asl xatlar qoladi)", "Copies downloaded by Mail (emails stay intact)", "Копии, скачанные Mail (письма остаются)"),
                  roots: ["~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads"],
                  mode: .children),
-        JunkSpec(name: T("O'rnatuvchi fayllar", "Installers", "Установщики"), icon: "shippingbox.circle",
+        JunkSpec(name: T("Örnatuvçi fayllar", "Installers", "Установщики"), icon: "shippingbox.circle",
                  detail: T(".dmg / .pkg / .xip — Downloads papkasida", ".dmg / .pkg / .xip in Downloads", ".dmg / .pkg / .xip в Загрузках"),
                  roots: ["~/Downloads"], mode: .extensions(["dmg", "pkg", "xip", "mpkg"]),
                  defaultSelected: false),
         JunkSpec(name: T("iOS zaxira nusxalari", "iOS backups", "Резервные копии iOS"), icon: "externaldrive.badge.icloud",
-                 detail: T("iPhone/iPad backup'lari — ehtiyot bo'ling", "iPhone/iPad backups — be careful", "Бэкапы iPhone/iPad — осторожно"),
+                 detail: T("iPhone/iPad backupʼlari — ehtiyot böling", "iPhone/iPad backups — be careful", "Бэкапы iPhone/iPad — осторожно"),
                  roots: ["~/Library/Application Support/MobileSync/Backup"], mode: .children,
                  defaultSelected: false),
-        JunkSpec(name: T("Eski macOS o'rnatuvchilari", "Old macOS installers", "Старые установщики macOS"), icon: "applelogo",
-                 detail: T("«Install macOS …» ilovalari — har biri 12–15 GB, kerak bo'lsa qayta yuklanadi",
+        JunkSpec(name: T("Eski macOS örnatuvçilari", "Old macOS installers", "Старые установщики macOS"), icon: "applelogo",
+                 detail: T("«Install macOS …» ilovalari — har biri 12–15 GB, kerak bölsa qayta yuklanadi",
                            "\"Install macOS …\" apps — 12–15 GB each, re-downloadable",
                            "Приложения «Установка macOS …» — по 12–15 ГБ, можно скачать снова"),
                  roots: ["/Applications"], mode: .namePrefix(["Install macOS"]), defaultSelected: false),
         JunkSpec(name: T("GitHub build-server qoldiqlari", "GitHub runner leftovers", "Остатки GitHub runner"), icon: "server.rack",
-                 detail: T("actions-runner'ning ish papkalari va loglari — build ketmayotganda o'chirish xavfsiz",
+                 detail: T("actions-runnerʼning iş papkalari va loglari — build ketmayotganda öçiriş xavfsiz",
                            "actions-runner work folders and logs — safe to delete when no job is running",
                            "Рабочие папки и логи actions-runner — удалять, когда сборка не идёт"),
                  roots: ["~/actions-runner/_work", "~/actions-runner/_diag"], mode: .children,
                  defaultSelected: false, skip: ["_tool", "_actions"]),
         JunkSpec(name: T("Python paket arxivlari", "Python package archives", "Архивы Python-пакетов"), icon: "cube.box",
-                 detail: T("conda yuklab olgan .conda / .tar.bz2 arxivlari (o'rnatilganlar o'chmaydi)",
+                 detail: T("conda yuklab olgan .conda / .tar.bz2 arxivlari (örnatilganlar öçmaydi)",
                            "Downloaded conda .conda / .tar.bz2 archives (installed packages stay)",
                            "Скачанные архивы conda .conda / .tar.bz2 (установленное остаётся)"),
                  roots: ["~/miniconda3/pkgs", "~/anaconda3/pkgs", "~/miniforge3/pkgs", "~/.conda/pkgs"],
                  mode: .extensions(["conda", "bz2"])),
-        JunkSpec(name: T("AI modellar keshi", "AI model caches", "Кэш AI-моделей"), icon: "cpu",
-                 detail: T("Hugging Face va PyTorch yuklab olgan modellar — kerak bo'lsa qayta yuklanadi (katta!)",
+        JunkSpec(name: T("AI modellar keşi", "AI model caches", "Кэш AI-моделей"), icon: "cpu",
+                 detail: T("Hugging Face va PyTorch yuklab olgan modellar — kerak bölsa qayta yuklanadi (katta!)",
                            "Models downloaded by Hugging Face and PyTorch — re-downloaded when needed (large!)",
                            "Модели Hugging Face и PyTorch — скачаются снова при необходимости (много места!)"),
                  roots: ["~/.cache/huggingface/hub", "~/.cache/torch"], mode: .children,
@@ -122,8 +122,8 @@ extension JunkSpec {
                  detail: T("Savatdagi fayllar", "Files in the Trash", "Файлы в Корзине"),
                  roots: ["~/.Trash"], mode: .children),
         // Tashqi disklar (masalan T9) savati — ichki diskda joy bo'shatmaydi, shuning uchun avtomatik tanlanmaydi
-        JunkSpec(name: T("Tashqi disklar savati", "External disks' Trash", "Корзина внешних дисков"), icon: "externaldrive",
-                 detail: T("T9 kabi disklardagi Savat — o'sha diskda joy bo'shatadi",
+        JunkSpec(name: T("Taşqi disklar savati", "External disks' Trash", "Корзина внешних дисков"), icon: "externaldrive",
+                 detail: T("T9 kabi disklardagi Savat — öşa diskda joy böşatadi",
                            "Trash on disks like T9 — frees space on that disk",
                            "Корзина на дисках вроде T9 — освобождает место на них"),
                  roots: Array(TrashInfo.locations().dropFirst()).map { $0.path }, mode: .children,
@@ -189,11 +189,11 @@ enum JunkScanner {
                 hint = T("Siz qoldirgansiz", "You kept this", "Вы оставили")
             } else if let app = ctx.inUse(url, appFolder: appFolder) {
                 selected = false
-                hint = T("Ilova ochiq (\(app)) — yopilgach tozalang", "App is running (\(app)) — clean after quitting",
+                hint = T("Ilova oçiq (\(app)) — yopilgaç tozalang", "App is running (\(app)) — clean after quitting",
                          "Приложение открыто (\(app)) — очистите после закрытия")
             } else if isCacheLike, let m = mod, m > dayAgo, s < 200_000_000 {
                 selected = false
-                hint = T("Hozir ishlatilmoqda — baribir qayta yaratiladi", "In active use — would be recreated right away",
+                hint = T("Hozir işlatilmoqda — baribir qayta yaratiladi", "In active use — would be recreated right away",
                          "Используется сейчас — сразу создастся снова")
             }
             items.append(FileEntry(url: url, size: s, modified: mod, selected: selected, note: note, hint: hint))
@@ -356,11 +356,11 @@ final class JunkModel: ObservableObject {
             }
             let toTrash = r.freed - r.permanentFreed
             var text = toTrash > 0
-                ? T("\(Format.bytes(r.permanentFreed)) bo'shatildi, \(Format.bytes(toTrash)) Savatga yuborildi.",
+                ? T("\(Format.bytes(r.permanentFreed)) böşatildi, \(Format.bytes(toTrash)) Savatga yuborildi.",
                     "\(Format.bytes(r.permanentFreed)) freed, \(Format.bytes(toTrash)) moved to Trash.",
                     "Освобождено \(Format.bytes(r.permanentFreed)), \(Format.bytes(toTrash)) — в Корзине.")
-                : T("\(Format.bytes(r.freed)) bo'shatildi (\(r.removed) ta element).", "\(Format.bytes(r.freed)) freed (\(r.removed) items).", "Освобождено \(Format.bytes(r.freed)) (\(r.removed) элем.).")
-            if !r.failed.isEmpty { text += T(" \(r.failed.count) tasi o'chmadi (band yoki ruxsat yo'q).", " \(r.failed.count) couldn't be removed (in use or no permission).", " \(r.failed.count) не удалено (занято или нет доступа).") }
+                : T("\(Format.bytes(r.freed)) böşatildi (\(r.removed) ta element).", "\(Format.bytes(r.freed)) freed (\(r.removed) items).", "Освобождено \(Format.bytes(r.freed)) (\(r.removed) элем.).")
+            if !r.failed.isEmpty { text += T(" \(r.failed.count) tasi öçmadi (band yoki ruxsat yöq).", " \(r.failed.count) couldn't be removed (in use or no permission).", " \(r.failed.count) не удалено (занято или нет доступа).") }
             self.message = text
             self.scanning = false
             if rescan { self.scan() }
@@ -376,8 +376,8 @@ struct JunkView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "trash.circle", title: T("Tizim keraksizlari", "System Junk", "Системный мусор"),
-                       subtitle: T("Kesh, log, Claude/Electron keshi, Xcode va paket menejerlari", "Caches, logs, Claude/Electron caches, Xcode and package managers", "Кэши, логи, кэш Claude/Electron, Xcode и пакетные менеджеры")) {
-                Button(model.scanning ? T("Skanerlanmoqda…", "Scanning…", "Сканирование…") : T("Qayta skanerlash", "Rescan", "Пересканировать")) { model.scan() }
+                       subtitle: T("Keş, log, Claude/Electron keşi, Xcode va paket menejerlari", "Caches, logs, Claude/Electron caches, Xcode and package managers", "Кэши, логи, кэш Claude/Electron, Xcode и пакетные менеджеры")) {
+                Button(model.scanning ? T("Skanerlanmoqda…", "Scanning…", "Сканирование…") : T("Qayta skanerlaş", "Rescan", "Пересканировать")) { model.scan() }
                     .buttonStyle(GhostButtonStyle()).disabled(model.scanning)
             }
 
@@ -388,8 +388,8 @@ struct JunkView: View {
             if !model.scannedOnce && !model.scanning {
                 VStack(spacing: 18) {
                     Spacer()
-                    BigScanButton(title: T("Skanerlash", "Scan", "Сканировать"), busy: false) { model.scan() }
-                    Text(T("Mac'dagi keraksiz fayllarni topamiz", "Let's find the junk on your Mac", "Найдём мусор на вашем Mac")).foregroundStyle(Theme.muted)
+                    BigScanButton(title: T("Skanerlaş", "Scan", "Сканировать"), busy: false) { model.scan() }
+                    Text(T("Macʼdagi keraksiz fayllarni topamiz", "Let's find the junk on your Mac", "Найдём мусор на вашем Mac")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if model.scanning && model.categories.isEmpty {
@@ -417,7 +417,7 @@ struct JunkView: View {
                         Text(T("Jami topildi: \(Format.bytes(model.total))", "Total found: \(Format.bytes(model.total))", "Всего найдено: \(Format.bytes(model.total))")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    Button(model.cleaning ? T("Tozalanmoqda…", "Cleaning…", "Очистка…") : T("Tozalash", "Clean", "Очистить")) { model.clean() }
+                    Button(model.cleaning ? T("Tozalanmoqda…", "Cleaning…", "Очистка…") : T("Tozalaş", "Clean", "Очистить")) { model.clean() }
                         .buttonStyle(GlowButtonStyle())
                         .disabled(model.cleaning || model.selectedSize == 0)
                 }

@@ -109,7 +109,7 @@ final class SmartScanModel: ObservableObject {
             tick(T("Brauzerlar…", "Browsers…", "Браузеры…"))
             await settle { m.browsers.scanning }
             await m.browsers.scan()?.value
-            tick(T("Dasturchi fayllari…", "Developer junk…", "Мусор разработчика…"))
+            tick(T("Dasturçi fayllari…", "Developer junk…", "Мусор разработчика…"))
 
             async let dev = Task.detached(priority: .userInitiated) { DevScanner.scan(root: FS.home) }.value
             async let trash = Task.detached(priority: .utility) { () -> [FileEntry] in
@@ -139,7 +139,7 @@ final class SmartScanModel: ObservableObject {
             await settle { m.protection.scanning }
             await m.protection.scan()?.value
             threats = m.protection.dangerCount
-            tick(T("Yangilanishlar va disk tahlili…", "Updates and disk analysis…", "Обновления и анализ диска…"))
+            tick(T("Yangilanişlar va disk tahlili…", "Updates and disk analysis…", "Обновления и анализ диска…"))
 
             await upd?.value
             await settle { m.updates.checking }
@@ -164,7 +164,7 @@ final class SmartScanModel: ObservableObject {
 
             // 1) Savat — faqat skanerlashda ko'rsatilgan narsalar (keyin tushganlariga tegmaymiz)
             if doTrash, !trashEntries.isEmpty {
-                step = T("Savat bo'shatilmoqda…", "Emptying Trash…", "Очистка Корзины…")
+                step = T("Savat böşatilmoqda…", "Emptying Trash…", "Очистка Корзины…")
                 let entries = trashEntries
                 let r = await Task.detached { Remover.remove(entries, permanently: true) }.value
                 notes.append(T("Savat: \(Format.bytes(r.freed))", "Trash: \(Format.bytes(r.freed))", "Корзина: \(Format.bytes(r.freed))"))
@@ -179,14 +179,14 @@ final class SmartScanModel: ObservableObject {
             }
             // 2b) Brauzer keshi (faqat kesh, faqat yopiq brauzerlar)
             if doBrowsers, !m.browsers.browsers.isEmpty {
-                step = T("Brauzer keshi tozalanmoqda…", "Cleaning browser caches…", "Очистка кэша браузеров…")
+                step = T("Brauzer keşi tozalanmoqda…", "Cleaning browser caches…", "Очистка кэша браузеров…")
                 _ = await m.browsers.clean(onlyCache: true).value
                 if let msg = m.browsers.message { notes.append(msg) }
             }
             // 3) Eski loyiha fayllari — siz ko'rib chiqqan ro'yxat
             let dev = devItems
             if doDev, !dev.isEmpty {
-                step = T("Dasturchi fayllari…", "Developer junk…", "Мусор разработчика…")
+                step = T("Dasturçi fayllari…", "Developer junk…", "Мусор разработчика…")
                 let r = await Task.detached { Remover.remove(dev, permanently: true) }.value
                 notes.append(T("Eski loyiha fayllari: \(Format.bytes(r.freed))", "Old project junk: \(Format.bytes(r.freed))",
                                "Старые файлы проектов: \(Format.bytes(r.freed))"))
@@ -198,26 +198,26 @@ final class SmartScanModel: ObservableObject {
             if doSnapshots, snapshots > 0 { admin.append("tmutil deletelocalsnapshots / ; tmutil thinlocalsnapshots / 999999999999 4") }
             if doRAM { admin.append("/usr/sbin/purge") }
             if !admin.isEmpty {
-                step = T("Parol so'ralmoqda…", "Asking for your password…", "Запрос пароля…")
+                step = T("Parol söralmoqda…", "Asking for your password…", "Запрос пароля…")
                 try? await Task.sleep(nanoseconds: 150_000_000) // matn ekranda ko'rinsin
                 let r = Admin.run(admin.joined(separator: " ; ") + " ; true")
                 if r.ok {
                     if doSnapshots, snapshots > 0 {
                         let left = await Task.detached { DiskAnalyzer.snapshotCount() }.value
                         notes.append(left == 0
-                            ? T("Time Machine snapshotlari o'chirildi", "Time Machine snapshots deleted", "Снимки Time Machine удалены")
+                            ? T("Time Machine snapshotlari öçirildi", "Time Machine snapshots deleted", "Снимки Time Machine удалены")
                             : T("\(left) ta snapshot qoldi (macOS ruxsat bermadi)", "\(left) snapshots remain (macOS refused)",
                                 "Осталось снимков: \(left) (macOS не разрешила)"))
                     }
-                    if doRAM { notes.append(T("RAM bo'shatildi", "RAM freed", "RAM освобождена")) }
+                    if doRAM { notes.append(T("RAM böşatildi", "RAM freed", "RAM освобождена")) }
                 } else {
-                    notes.append(T("Parol kiritilmadi — snapshot/RAM o'tkazib yuborildi", "No password — snapshots/RAM skipped",
+                    notes.append(T("Parol kiritilmadi — snapshot/RAM ötkazib yuborildi", "No password — snapshots/RAM skipped",
                                    "Пароль не введён — снимки/RAM пропущены"))
                 }
             }
 
             // 5) Haqiqiy natija: APFS joyni biroz kechikib qaytaradi — 10 s gacha kutamiz
-            step = T("Natija o'lchanmoqda…", "Measuring the result…", "Измеряем результат…")
+            step = T("Natija ölçanmoqda…", "Measuring the result…", "Измеряем результат…")
             var after = SystemStats.diskDetailed().free
             for _ in 0..<10 {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -261,7 +261,7 @@ struct SmartModuleCard: View {
             Text(value).font(.system(size: 22, weight: .bold)).tracking(-0.4).numericTransition()
             Text(detail).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2, reservesSpace: true)
             if let review {
-                Button(T("Ko'rib chiqish", "Review", "Подробнее"), action: review)
+                Button(T("Körib çiqiş", "Review", "Подробнее"), action: review)
                     .buttonStyle(.borderless).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.75))
             }
         }
@@ -288,11 +288,11 @@ struct SmartScanResults: View {
             LazyVGrid(columns: cols, spacing: 12) {
                 SmartModuleCard(icon: "trash.circle", title: T("Keraksiz fayllar", "System junk", "Мусор"),
                                 value: Format.bytes(scan.junkSize),
-                                detail: T("Kesh, log, Claude/Electron, Xcode…", "Caches, logs, Claude/Electron, Xcode…", "Кэш, логи, Claude/Electron, Xcode…"),
+                                detail: T("Keş, log, Claude/Electron, Xcode…", "Caches, logs, Claude/Electron, Xcode…", "Кэш, логи, Claude/Electron, Xcode…"),
                                 color: Theme.accent, isOn: $scan.doJunk, review: { go(.junk) }).fadeIn(0)
-                SmartModuleCard(icon: "globe", title: T("Brauzer keshi", "Browser cache", "Кэш браузеров"),
+                SmartModuleCard(icon: "globe", title: T("Brauzer keşi", "Browser cache", "Кэш браузеров"),
                                 value: Format.bytes(scan.browserSize),
-                                detail: T("Safari, Chrome, Edge… (ochiqlari o'tkaziladi)", "Safari, Chrome, Edge… (running ones skipped)",
+                                detail: T("Safari, Chrome, Edge… (oçiqlari ötkaziladi)", "Safari, Chrome, Edge… (running ones skipped)",
                                           "Safari, Chrome, Edge… (открытые пропускаются)"),
                                 color: Color(red: 0.62, green: 0.52, blue: 1.0), isOn: $scan.doBrowsers, review: { go(.browsers) }).fadeIn(0.02)
                 SmartModuleCard(icon: "chevron.left.forwardslash.chevron.right", title: T("Eski loyiha fayllari", "Old project junk", "Старые файлы проектов"),
@@ -304,38 +304,38 @@ struct SmartScanResults: View {
                 SmartModuleCard(icon: "trash", title: T("Savat", "Trash", "Корзина"),
                                 value: Permissions.hasFullDiskAccess ? Format.bytes(scan.trashSize) : "—",
                                 detail: Permissions.hasFullDiskAccess
-                                    ? T("Bo'shatilmaguncha joy egallaydi", "Takes space until emptied", "Занимает место, пока не очищена")
+                                    ? T("Böşatilmagunça joy egallaydi", "Takes space until emptied", "Занимает место, пока не очищена")
                                     : T("Full Disk Access kerak", "Needs Full Disk Access", "Нужен полный доступ"),
                                 color: Theme.orange, isOn: $scan.doTrash).fadeIn(0.08)
                 SmartModuleCard(icon: "clock.arrow.circlepath", title: T("Time Machine snapshotlari", "Time Machine snapshots", "Снимки Time Machine"),
                                 value: "\(scan.snapshots)",
-                                detail: T("O'chirilgan fayllarni ushlab turadi (\(Format.bytes(scan.purgeable)) gacha). Oxirgi zaxira — o'zingiz yoqing.",
+                                detail: T("Öçirilgan fayllarni uşlab turadi (\(Format.bytes(scan.purgeable)) gaça). Oxirgi zaxira — özingiz yoqing.",
                                           "Hold deleted files (up to \(Format.bytes(scan.purgeable))). Your last safety net — opt in.",
                                           "Держат удалённые файлы (до \(Format.bytes(scan.purgeable))). Последняя страховка — включите сами."),
                                 color: Theme.red, isOn: $scan.doSnapshots).fadeIn(0.12)
                 SmartModuleCard(icon: "memorychip", title: T("Tezlik (RAM)", "Speed (RAM)", "Скорость (RAM)"),
                                 value: "\(Int(memory.mem.fraction * 100))%",
-                                detail: T("Faol bo'lmagan xotirani bo'shatish", "Free inactive memory", "Освободить неактивную память"),
+                                detail: T("Faol bölmagan xotirani böşatiş", "Free inactive memory", "Освободить неактивную память"),
                                 color: Theme.green, isOn: $scan.doRAM, review: { go(.memory) }).fadeIn(0.16)
                 SmartModuleCard(icon: "checkmark.shield", title: T("Himoya", "Protection", "Защита"),
                                 value: scan.threats == 0 ? T("Toza", "Clean", "Чисто") : "\(scan.threats)",
                                 detail: scan.threats == 0
                                     ? T("Xavfli narsa topilmadi", "No threats found", "Угроз нет")
-                                    : T("Ko'rib chiqib olib tashlang", "Review and remove", "Проверьте и удалите"),
+                                    : T("Körib çiqib olib taşlang", "Review and remove", "Проверьте и удалите"),
                                 color: scan.threats == 0 ? Theme.green : Theme.red, review: { go(.protection) }).fadeIn(0.2)
-                SmartModuleCard(icon: "arrow.down.app", title: T("Yangilanishlar", "Updates", "Обновления"),
+                SmartModuleCard(icon: "arrow.down.app", title: T("Yangilanişlar", "Updates", "Обновления"),
                                 value: "\(scan.updates)",
                                 detail: T("Ilovalarning yangi versiyalari", "Newer app versions", "Новые версии приложений"),
                                 color: Theme.accent2, review: { go(.updates) }).fadeIn(0.24)
-                SmartModuleCard(icon: "moon.zzz", title: T("Ishlatilmayotgan ilovalar", "Unused apps", "Неиспользуемые"),
+                SmartModuleCard(icon: "moon.zzz", title: T("Işlatilmayotgan ilovalar", "Unused apps", "Неиспользуемые"),
                                 value: Format.bytes(scan.unusedApps.reduce(0) { $0 + $1.size }),
-                                detail: T("\(scan.unusedApps.count) ta ilova 3 oydan beri ochilmagan",
+                                detail: T("\(scan.unusedApps.count) ta ilova 3 oydan beri oçilmagan",
                                           "\(scan.unusedApps.count) apps not opened for 3+ months",
                                           "\(scan.unusedApps.count) приложений не открывались 3+ месяца"),
                                 color: Color.gray, review: { go(.uninstaller) }).fadeIn(0.28)
                 SmartModuleCard(icon: "chart.bar.doc.horizontal", title: T("Disk tahlili", "Disk analysis", "Анализ диска"),
                                 value: Format.bytes(AppModels.shared.disk.report?.used ?? 0),
-                                detail: T("Joy qayerga ketganini ko'ring", "See where your space went", "Куда ушло место"),
+                                detail: T("Joy qayerga ketganini köring", "See where your space went", "Куда ушло место"),
                                 color: Theme.accent, review: { go(.analyzer) }).fadeIn(0.32)
             }
         }

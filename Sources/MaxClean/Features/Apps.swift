@@ -228,7 +228,7 @@ final class UninstallerModel: ObservableObject {
         guard !paths.isEmpty else { return }
         let r = Admin.run("/bin/rm -rf " + paths.joined(separator: " "))
         if r.ok {
-            message = T("Administrator huquqi bilan o'chirildi.", "Removed with administrator rights.", "Удалено с правами администратора.")
+            message = T("Administrator huquqi bilan öçirildi.", "Removed with administrator rights.", "Удалено с правами администратора.")
             failed = []
             if let s = selected, !FS.exists(s.url) { apps.removeAll { $0.id == s.id }; selected = nil; leftovers = [] }
         } else {
@@ -268,13 +268,13 @@ struct UninstallerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PageHeader(icon: "xmark.app", title: T("Ilovalarni o'chirish", "Uninstaller", "Деинсталлятор"),
-                       subtitle: T("Ilova + barcha qoldiqlari (kesh, sozlama, konteyner, agent) bilan birga", "Apps together with all leftovers (caches, prefs, containers, agents)", "Приложения вместе со всеми остатками (кэш, настройки, контейнеры, агенты)"))
+            PageHeader(icon: "xmark.app", title: T("Ilovalarni öçiriş", "Uninstaller", "Деинсталлятор"),
+                       subtitle: T("Ilova + barça qoldiqlari (keş, sozlama, konteyner, agent) bilan birga", "Apps together with all leftovers (caches, prefs, containers, agents)", "Приложения вместе со всеми остатками (кэш, настройки, контейнеры, агенты)"))
             HStack(alignment: .top, spacing: 14) {
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        TextField(T("Qidirish", "Search", "Поиск"), text: $model.search).textFieldStyle(.roundedBorder)
-                        Toggle(T("Hajm bo'yicha saralash", "Sort by size", "По размеру"), isOn: $model.sortBySize).toggleStyle(.switch).controlSize(.small)
+                        TextField(T("Qidiriş", "Search", "Поиск"), text: $model.search).textFieldStyle(.roundedBorder)
+                        Toggle(T("Hajm böyiça saralaş", "Sort by size", "По размеру"), isOn: $model.sortBySize).toggleStyle(.switch).controlSize(.small)
                         Button { model.loadOrphans() } label: {
                             Label(T("Yetim qoldiqlar", "Orphaned leftovers", "Остатки удалённых приложений"), systemImage: "questionmark.folder")
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -308,7 +308,7 @@ struct UninstallerView: View {
                         if !model.failed.isEmpty {
                             HStack {
                                 Text(T("\(model.failed.count) ta element ruxsat talab qiladi", "\(model.failed.count) items need permission", "\(model.failed.count) элем. требуют прав")).foregroundColor(Theme.orange)
-                                Button(T("Administrator bilan o'chirish", "Remove as administrator", "Удалить как администратор")) { model.adminRemoveFailed() }
+                                Button(T("Administrator bilan öçiriş", "Remove as administrator", "Удалить как администратор")) { model.adminRemoveFailed() }
                                     .buttonStyle(GhostButtonStyle())
                             }
                         }
@@ -340,19 +340,19 @@ struct UninstallerView: View {
                     .scrollContentBackground(.hidden)
             }
             HStack {
-                Button(T("Sozlamalarni tiklash (Reset)", "Reset app", "Сбросить")) { model.uninstall(resetOnly: true) }
-                    .buttonStyle(GhostButtonStyle()).help(T("Ilova qoladi, faqat kesh va sozlamalari o'chadi", "The app stays; only its caches and settings are removed", "Приложение остаётся, удаляются только кэш и настройки"))
+                Button(T("Sozlamalarni tiklaş (Reset)", "Reset app", "Сбросить")) { model.uninstall(resetOnly: true) }
+                    .buttonStyle(GhostButtonStyle()).help(T("Ilova qoladi, faqat keş va sozlamalari öçadi", "The app stays; only its caches and settings are removed", "Приложение остаётся, удаляются только кэш и настройки"))
                 Spacer()
-                Button(T("To'liq o'chirish", "Uninstall", "Удалить")) { model.uninstall() }.buttonStyle(GlowButtonStyle())
+                Button(T("Töliq öçiriş", "Uninstall", "Удалить")) { model.uninstall() }.buttonStyle(GlowButtonStyle())
             }
         } else {
-            EmptyState(icon: "app.dashed", text: T("Chapdan ilovani tanlang", "Select an app on the left", "Выберите приложение слева"))
+            EmptyState(icon: "app.dashed", text: T("Çapdan ilovani tanlang", "Select an app on the left", "Выберите приложение слева"))
         }
     }
 
     @ViewBuilder var orphansPanel: some View {
         Text(T("Yetim qoldiqlar", "Orphaned leftovers", "Остатки удалённых приложений")).font(.title2.bold())
-        Text(T("O'chirilgan ilovalardan qolgan fayllar. Avtomatik belgilanmaydi — ko'rib chiqib tanlang.", "Files left behind by deleted apps. Nothing is preselected — review and choose.", "Файлы, оставшиеся от удалённых приложений. Ничего не выбрано заранее — проверьте и выберите."))
+        Text(T("Öçirilgan ilovalardan qolgan fayllar. Avtomatik belgilanmaydi — körib çiqib tanlang.", "Files left behind by deleted apps. Nothing is preselected — review and choose.", "Файлы, оставшиеся от удалённых приложений. Ничего не выбрано заранее — проверьте и выберите."))
             .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
         if model.orphansLoading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -379,7 +379,7 @@ struct LaunchItem: Identifiable, Sendable {
         case user, globalAgent, daemon
         var title: String {
             switch self {
-            case .user: return T("Foydalanuvchi", "User", "Пользователь")
+            case .user: return T("Foydalanuvçi", "User", "Пользователь")
             case .globalAgent: return T("Global agent", "Global agent", "Глобальный агент")
             case .daemon: return T("Tizim daemoni", "System daemon", "Системный демон")
             }
@@ -464,7 +464,7 @@ final class StartupModel: ObservableObject {
                 Shell.run("/bin/launchctl", ["bootout", "gui/\(uid)/\(item.label)"])
             }
         }
-        message = "\(item.label) \(on ? T("yoqildi", "enabled", "включено") : T("o'chirildi", "disabled", "отключено"))."
+        message = "\(item.label) \(on ? T("yoqildi", "enabled", "включено") : T("öçirildi", "disabled", "отключено"))."
         load()
     }
 
@@ -481,7 +481,7 @@ final class StartupModel: ObservableObject {
             if !r.ok { message = r.out; return }
             History.add("AGENT O'CHIRILDI\t\(item.path)")
         }
-        message = T("\(item.label) olib tashlandi.", "\(item.label) removed.", "\(item.label) удалено.")
+        message = T("\(item.label) olib taşlandi.", "\(item.label) removed.", "\(item.label) удалено.")
         load()
     }
 }
@@ -491,18 +491,18 @@ struct StartupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PageHeader(icon: "power", title: T("Avto-ishga tushish", "Launch Agents", "Автозапуск"),
-                       subtitle: T("Fon agentlari va daemonlar — Mac'ni sekinlashtiradiganlarini o'chiring", "Background agents and daemons — turn off the ones slowing your Mac down", "Фоновые агенты и демоны — отключите те, что тормозят Mac")) {
+            PageHeader(icon: "power", title: T("Avto-işga tuşiş", "Launch Agents", "Автозапуск"),
+                       subtitle: T("Fon agentlari va daemonlar — Macʼni sekinlaştiradiganlarini öçiring", "Background agents and daemons — turn off the ones slowing your Mac down", "Фоновые агенты и демоны — отключите те, что тормозят Mac")) {
                 HStack {
                     Button("Login Items…") { Permissions.openLoginItems() }.buttonStyle(GhostButtonStyle())
-                    Button(T("Yangilash", "Refresh", "Обновить")) { model.load() }.buttonStyle(GhostButtonStyle())
+                    Button(T("Yangilaş", "Refresh", "Обновить")) { model.load() }.buttonStyle(GhostButtonStyle())
                 }
             }
             if let m = model.message { Text(m).foregroundColor(Theme.green) }
             if model.loading && model.items.isEmpty {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.items.isEmpty {
-                EmptyState(icon: "checkmark.circle", text: T("Uchinchi tomon agentlari yo'q", "No third-party agents", "Сторонних агентов нет"))
+                EmptyState(icon: "checkmark.circle", text: T("Uçinçi tomon agentlari yöq", "No third-party agents", "Сторонних агентов нет"))
             } else {
                 List(model.items) { item in
                     HStack(spacing: 12) {
@@ -519,7 +519,7 @@ struct StartupView: View {
                         Button { FS.reveal(URL(fileURLWithPath: item.path)) } label: { Image(systemName: "magnifyingglass") }
                             .buttonStyle(.borderless)
                         Button { model.remove(item) } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless).help(T("Butunlay olib tashlash", "Remove completely", "Удалить полностью"))
+                            .buttonStyle(.borderless).help(T("Butunlay olib taşlaş", "Remove completely", "Удалить полностью"))
                     }
                     .padding(.vertical, 4)
                 }

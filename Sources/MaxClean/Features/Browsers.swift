@@ -40,17 +40,17 @@ enum BrowserPart: String, CaseIterable, Sendable {
     case cache, history, cookies
     var title: String {
         switch self {
-        case .cache: return T("Kesh", "Cache", "Кэш")
+        case .cache: return T("Keş", "Cache", "Кэш")
         case .history: return T("Tarix", "History", "История")
-        case .cookies: return T("Cookie'lar", "Cookies", "Cookies")
+        case .cookies: return T("Cookieʼlar", "Cookies", "Cookies")
         }
     }
     var hint: String {
         switch self {
         case .cache: return T("Xavfsiz — sahifalar qayta yuklanadi", "Safe — pages reload", "Безопасно — страницы загрузятся снова")
-        case .history: return T("Ko'rilgan saytlar va yuklab olishlar ro'yxati", "Visited sites and downloads list",
+        case .history: return T("Körilgan saytlar va yuklab olişlar röyxati", "Visited sites and downloads list",
                                 "Посещённые сайты и список загрузок")
-        case .cookies: return T("Saytlardan chiqib ketasiz", "You'll be signed out of sites", "Вы выйдете из аккаунтов на сайтах")
+        case .cookies: return T("Saytlardan çiqib ketasiz", "You'll be signed out of sites", "Вы выйдете из аккаунтов на сайтах")
         }
     }
 }
@@ -224,7 +224,7 @@ final class BrowsersModel: ObservableObject {
             var text = T("Brauzerlar: \(Format.bytes(r.freed)) tozalandi.", "Browsers: \(Format.bytes(r.freed)) cleaned.",
                          "Браузеры: очищено \(Format.bytes(r.freed)).")
             if !skipped.isEmpty {
-                text += T(" Ochiq bo'lgani uchun o'tkazildi: \(skipped.joined(separator: ", ")).",
+                text += T(" Oçiq bölgani uçun ötkazildi: \(skipped.joined(separator: ", ")).",
                           " Skipped (running): \(skipped.joined(separator: ", ")).",
                           " Пропущены (открыты): \(skipped.joined(separator: ", ")).")
             }
@@ -243,27 +243,27 @@ struct BrowsersView: View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "globe",
                        title: T("Brauzerlar", "Browsers", "Браузеры"),
-                       subtitle: T("Kesh, tarix va cookie'lar — Safari, Chrome, Edge, Brave, Opera, Arc, Yandex, Firefox",
+                       subtitle: T("Keş, tarix va cookieʼlar — Safari, Chrome, Edge, Brave, Opera, Arc, Yandex, Firefox",
                                    "Cache, history and cookies — Safari, Chrome, Edge, Brave, Opera, Arc, Yandex, Firefox",
                                    "Кэш, история и cookies — Safari, Chrome, Edge, Brave, Opera, Arc, Яндекс, Firefox")) {
-                Button(model.scanning ? T("Skanerlanmoqda…", "Scanning…", "Сканирование…") : T("Qayta skanerlash", "Rescan", "Пересканировать")) {
+                Button(model.scanning ? T("Skanerlanmoqda…", "Scanning…", "Сканирование…") : T("Qayta skanerlaş", "Rescan", "Пересканировать")) {
                     model.scan()
                 }
                 .buttonStyle(GhostButtonStyle()).disabled(model.scanning)
             }
             if let m = model.message { Label(m, systemImage: "checkmark.seal.fill").foregroundColor(Theme.green) }
             if !Permissions.hasFullDiskAccess {
-                Label(T("Safari uchun Full Disk Access kerak", "Safari needs Full Disk Access", "Для Safari нужен полный доступ к диску"),
+                Label(T("Safari uçun Full Disk Access kerak", "Safari needs Full Disk Access", "Для Safari нужен полный доступ к диску"),
                       systemImage: "lock.shield").font(.system(size: 12.5)).foregroundColor(Theme.orange)
             }
 
             if model.scanning && model.browsers.isEmpty {
-                ProgressView(T("Brauzerlar tekshirilmoqda…", "Checking browsers…", "Проверка браузеров…"))
+                ProgressView(T("Brauzerlar tekşirilmoqda…", "Checking browsers…", "Проверка браузеров…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.browsers.isEmpty {
                 EmptyState(icon: "globe", text: model.scanned
-                           ? T("Tozalanadigan narsa yo'q", "Nothing to clean", "Нечего чистить")
-                           : T("«Qayta skanerlash»ni bosing", "Press Rescan", "Нажмите «Пересканировать»"))
+                           ? T("Tozalanadigan narsa yöq", "Nothing to clean", "Нечего чистить")
+                           : T("«Qayta skanerlaş»ni bosing", "Press Rescan", "Нажмите «Пересканировать»"))
             } else {
                 ScrollView {
                     LazyVStack(spacing: 10) {
@@ -276,20 +276,20 @@ struct BrowsersView: View {
                     VStack(alignment: .leading) {
                         Text(T("Tanlangan: \(Format.bytes(model.selectedSize))", "Selected: \(Format.bytes(model.selectedSize))",
                                "Выбрано: \(Format.bytes(model.selectedSize))")).font(.system(size: 15.5, weight: .semibold))
-                        Text(T("Ochiq brauzerlarga tegilmaydi", "Running browsers are skipped", "Открытые браузеры пропускаются"))
+                        Text(T("Oçiq brauzerlarga tegilmaydi", "Running browsers are skipped", "Открытые браузеры пропускаются"))
                             .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    Button(T("Tozalash", "Clean", "Очистить")) {
+                    Button(T("Tozalaş", "Clean", "Очистить")) {
                         if model.selectsSensitive { confirm = true } else { model.clean() }
                     }
                     .buttonStyle(GlowButtonStyle()).disabled(model.selectedSize == 0)
                 }
-                .confirmationDialog(T("Tarix/cookie'lar ham o'chirilsinmi?", "Also delete history/cookies?", "Удалить также историю/cookies?"),
+                .confirmationDialog(T("Tarix/cookieʼlar ham öçirilsinmi?", "Also delete history/cookies?", "Удалить также историю/cookies?"),
                                     isPresented: $confirm) {
-                    Button(T("Tozalash", "Clean", "Очистить"), role: .destructive) { model.clean() }
+                    Button(T("Tozalaş", "Clean", "Очистить"), role: .destructive) { model.clean() }
                 } message: {
-                    Text(T("Cookie'lar o'chsa saytlardan chiqib ketasiz. Qaytarib bo'lmaydi.",
+                    Text(T("Cookieʼlar öçsa saytlardan çiqib ketasiz. Qaytarib bölmaydi.",
                            "Deleting cookies signs you out of websites. This can't be undone.",
                            "Удаление cookies выведет вас из аккаунтов. Отменить нельзя."))
                 }
@@ -313,14 +313,14 @@ struct BrowsersView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(b.def.name).font(.system(size: 15.5, weight: .semibold))
                         if isRunning {
-                            Label(T("Ochiq — tozalash uchun yoping", "Running — quit to clean", "Открыт — закройте для очистки"),
+                            Label(T("Oçiq — tozalaş uçun yoping", "Running — quit to clean", "Открыт — закройте для очистки"),
                                   systemImage: "exclamationmark.circle").font(.system(size: 12.5)).foregroundColor(Theme.orange)
                         }
                     }
                     Spacer()
                     Text(Format.bytes(b.total)).font(.system(.title3).weight(.semibold))
                     if isRunning {
-                        Button(T("Yopish", "Quit", "Закрыть")) { model.quit(b) }.buttonStyle(GhostButtonStyle())
+                        Button(T("Yopiş", "Quit", "Закрыть")) { model.quit(b) }.buttonStyle(GhostButtonStyle())
                     }
                 }
                 HStack(spacing: 8) {

@@ -134,7 +134,7 @@ final class MemoryModel: ObservableObject {
         if r.ok {
             mem = SystemStats.memory()
             let freed = before > mem.used ? before - mem.used : 0
-            message = T("RAM bo'shatildi: \(Format.mem(freed))", "RAM freed: \(Format.mem(freed))", "Освобождено RAM: \(Format.mem(freed))")
+            message = T("RAM böşatildi: \(Format.mem(freed))", "RAM freed: \(Format.mem(freed))", "Освобождено RAM: \(Format.mem(freed))")
         } else {
             message = r.out
         }
@@ -156,8 +156,8 @@ struct MemoryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "memorychip", title: T("Tezlik va xotira", "Speed & Memory", "Скорость и память"),
-                       subtitle: T("RAM, CPU yuklamasi va eng ko'p xotira yeyotgan jarayonlar", "RAM, CPU load and the most memory-hungry processes", "RAM, нагрузка CPU и самые прожорливые процессы")) {
-                Button(T("RAM bo'shatish", "Free up RAM", "Освободить RAM")) { model.freeRAM() }.buttonStyle(GlowButtonStyle())
+                       subtitle: T("RAM, CPU yuklamasi va eng köp xotira yeyotgan jarayonlar", "RAM, CPU load and the most memory-hungry processes", "RAM, нагрузка CPU и самые прожорливые процессы")) {
+                Button(T("RAM böşatiş", "Free up RAM", "Освободить RAM")) { model.freeRAM() }.buttonStyle(GlowButtonStyle())
             }
             if let m = model.message { Text(m).foregroundColor(Theme.green) }
             HStack(spacing: 14) {
@@ -170,7 +170,7 @@ struct MemoryView: View {
                             stat(T("Ilovalar", "Apps", "Приложения"), model.mem.app)
                             stat("Wired", model.mem.wired)
                             stat(T("Siqilgan", "Compressed", "Сжато"), model.mem.compressed)
-                            stat(T("Kesh fayllar", "Cached files", "Кэш-файлы"), model.mem.cached)
+                            stat(T("Keş fayllar", "Cached files", "Кэш-файлы"), model.mem.cached)
                             stat("Swap", model.mem.swapUsed)
                         }
                     }
@@ -181,21 +181,21 @@ struct MemoryView: View {
                              value: String(format: "%.1f", model.loadAvg), size: 130)
                         VStack(alignment: .leading, spacing: 6) {
                             Text(T("Yadrolar: \(ProcessInfo.processInfo.activeProcessorCount)", "Cores: \(ProcessInfo.processInfo.activeProcessorCount)", "Ядра: \(ProcessInfo.processInfo.activeProcessorCount)"))
-                            Text(T("Ishlash vaqti: \(uptime)", "Uptime: \(uptime)", "Время работы: \(uptime)"))
+                            Text(T("Işlaş vaqti: \(uptime)", "Uptime: \(uptime)", "Время работы: \(uptime)"))
                             Text("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
                                 .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                     }
                 }
             }
-            Text(T("Ko'p xotira ishlatayotganlar", "Top memory consumers", "Больше всего памяти")).font(.system(size: 15.5, weight: .semibold))
+            Text(T("Köp xotira işlatayotganlar", "Top memory consumers", "Больше всего памяти")).font(.system(size: 15.5, weight: .semibold))
             List(model.processes) { p in
                 HStack {
                     Text(p.name).lineLimit(1)
                     Spacer()
                     Text(String(format: "%.1f%% CPU", p.cpu)).font(.system(size: 12.5)).foregroundStyle(Theme.muted).frame(width: 80)
                     Text(Format.mem(p.mem)).font(.system(.body, design: .monospaced)).frame(width: 90, alignment: .trailing)
-                    Button(T("Yopish", "Quit", "Закрыть")) { model.quit(p) }.buttonStyle(.borderless)
+                    Button(T("Yopiş", "Quit", "Закрыть")) { model.quit(p) }.buttonStyle(.borderless)
                     Button(T("Majburan", "Force quit", "Принудительно")) { model.quit(p, force: true) }.buttonStyle(.borderless).foregroundColor(Theme.orange)
                 }
             }
@@ -241,27 +241,27 @@ final class MaintenanceModel: ObservableObject {
     static let lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
     var tasks: [MaintTask] { [
-        MaintTask(id: "ram", title: T("RAM bo'shatish", "Free up RAM", "Освободить RAM"), detail: T("Faol bo'lmagan xotirani tozalaydi (purge)", "Purges inactive memory", "Очищает неактивную память (purge)"),
+        MaintTask(id: "ram", title: T("RAM böşatiş", "Free up RAM", "Освободить RAM"), detail: T("Faol bölmagan xotirani tozalaydi (purge)", "Purges inactive memory", "Очищает неактивную память (purge)"),
                   icon: "memorychip", admin: true, command: "/usr/sbin/purge"),
         MaintTask(id: "snap", title: T("Time Machine lokal snapshotlari", "Time Machine local snapshots", "Локальные снимки Time Machine"),
-                  detail: T("«Purgeable» joyni darhol qaytaradi — ko'pincha o'nlab GB", "Reclaims \"purgeable\" space right away — often tens of GB", "Сразу возвращает «очищаемое» место — часто десятки ГБ"),
+                  detail: T("«Purgeable» joyni darhol qaytaradi — köpinça önlab GB", "Reclaims \"purgeable\" space right away — often tens of GB", "Сразу возвращает «очищаемое» место — часто десятки ГБ"),
                   icon: "clock.arrow.circlepath", admin: true,
                   command: "tmutil thinlocalsnapshots / 999999999999 4; tmutil listlocalsnapshots /"),
-        MaintTask(id: "dns", title: T("DNS keshini tozalash", "Flush DNS cache", "Сбросить кэш DNS"), detail: T("Sayt ochilmasa yoki internet g'alati ishlasa", "When sites won't load or the network acts up", "Если сайты не открываются или сеть сбоит"),
+        MaintTask(id: "dns", title: T("DNS keşini tozalaş", "Flush DNS cache", "Сбросить кэш DNS"), detail: T("Sayt oçilmasa yoki internet ğalati işlasa", "When sites won't load or the network acts up", "Если сайты не открываются или сеть сбоит"),
                   icon: "network", admin: true, command: "dscacheutil -flushcache; killall -HUP mDNSResponder"),
-        MaintTask(id: "spot", title: T("Spotlight indeksini qayta qurish", "Reindex Spotlight", "Переиндексировать Spotlight"), detail: T("Qidiruv noto'g'ri ishlasa", "When search gives wrong results", "Если поиск работает неправильно"),
+        MaintTask(id: "spot", title: T("Spotlight indeksini qayta quriş", "Reindex Spotlight", "Переиндексировать Spotlight"), detail: T("Qidiruv notöğri işlasa", "When search gives wrong results", "Если поиск работает неправильно"),
                   icon: "magnifyingglass", admin: true, command: "mdutil -E /"),
-        MaintTask(id: "ls", title: T("Launch Services bazasini tiklash", "Rebuild Launch Services", "Перестроить Launch Services"),
-                  detail: T("«Ochish» menyusidagi takror/eski ilovalarni tozalaydi", "Removes duplicates from the \"Open With\" menu", "Убирает дубли в меню «Открыть в программе»"),
+        MaintTask(id: "ls", title: T("Launch Services bazasini tiklaş", "Rebuild Launch Services", "Перестроить Launch Services"),
+                  detail: T("«Oçiş» menyusidagi takror/eski ilovalarni tozalaydi", "Removes duplicates from the \"Open With\" menu", "Убирает дубли в меню «Открыть в программе»"),
                   icon: "list.bullet.rectangle", admin: false,
                   command: "\(MaintenanceModel.lsregister) -kill -r -domain local -domain system -domain user"),
-        MaintTask(id: "ql", title: T("Quick Look keshini tozalash", "Reset Quick Look cache", "Сбросить кэш Quick Look"), detail: T("Eskizlar noto'g'ri ko'rinsa", "When thumbnails look wrong", "Если миниатюры отображаются неверно"),
+        MaintTask(id: "ql", title: T("Quick Look keşini tozalaş", "Reset Quick Look cache", "Сбросить кэш Quick Look"), detail: T("Eskizlar notöğri körinsa", "When thumbnails look wrong", "Если миниатюры отображаются неверно"),
                   icon: "eye", admin: false, command: "qlmanage -r cache; qlmanage -r"),
-        MaintTask(id: "font", title: T("Shrift keshini tozalash", "Clear font cache", "Очистить кэш шрифтов"), detail: T("Shriftlar buzuq ko'rinsa (qayta kirish kerak)", "When fonts look broken (re-login required)", "Если шрифты отображаются криво (нужен перелогин)"),
+        MaintTask(id: "font", title: T("Şrift keşini tozalaş", "Clear font cache", "Очистить кэш шрифтов"), detail: T("Şriftlar buzuq körinsa (qayta kiriş kerak)", "When fonts look broken (re-login required)", "Если шрифты отображаются криво (нужен перелогин)"),
                   icon: "textformat", admin: false, command: "atsutil databases -removeUser"),
-        MaintTask(id: "disk", title: T("Diskni tekshirish", "Verify disk", "Проверить диск"), detail: T("APFS tuzilmasini tekshiradi (faqat o'qish)", "Checks the APFS structure (read-only)", "Проверяет структуру APFS (только чтение)"),
+        MaintTask(id: "disk", title: T("Diskni tekşiriş", "Verify disk", "Проверить диск"), detail: T("APFS tuzilmasini tekşiradi (faqat öqiş)", "Checks the APFS structure (read-only)", "Проверяет структуру APFS (только чтение)"),
                   icon: "internaldrive", admin: false, command: "diskutil verifyVolume /"),
-        MaintTask(id: "dock", title: T("Dock va Finder'ni qayta ishga tushirish", "Restart Dock & Finder", "Перезапустить Dock и Finder"), detail: T("Interfeys qotib qolsa", "When the interface freezes", "Если интерфейс завис"),
+        MaintTask(id: "dock", title: T("Dock va Finderʼni qayta işga tuşiriş", "Restart Dock & Finder", "Перезапустить Dock и Finder"), detail: T("Interfeys qotib qolsa", "When the interface freezes", "Если интерфейс завис"),
                   icon: "dock.rectangle", admin: false, command: "killall Dock; killall Finder")
     ] }
 
@@ -289,7 +289,7 @@ struct MaintenanceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "wrench.and.screwdriver", title: T("Texnik xizmat", "Maintenance", "Обслуживание"),
-                       subtitle: T("Mac'ni tezlashtiruvchi va muammolarni tuzatuvchi skriptlar", "Scripts that speed up your Mac and fix common issues", "Скрипты для ускорения Mac и исправления проблем"))
+                       subtitle: T("Macʼni tezlaştiruvçi va muammolarni tuzatuvçi skriptlar", "Scripts that speed up your Mac and fix common issues", "Скрипты для ускорения Mac и исправления проблем"))
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                     ForEach(model.tasks) { t in
@@ -302,12 +302,12 @@ struct MaintenanceView: View {
                                         Text(t.detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                                     }
                                     Spacer()
-                                    if t.admin { Image(systemName: "lock.fill").foregroundStyle(Theme.muted).help(T("Parol so'raladi", "Requires password", "Нужен пароль")) }
+                                    if t.admin { Image(systemName: "lock.fill").foregroundStyle(Theme.muted).help(T("Parol söraladi", "Requires password", "Нужен пароль")) }
                                 }
                                 HStack {
                                     statusView(model.status[t.id] ?? .idle)
                                     Spacer()
-                                    Button(T("Bajarish", "Run", "Запустить")) { model.run(t) }
+                                    Button(T("Bajariş", "Run", "Запустить")) { model.run(t) }
                                         .buttonStyle(GhostButtonStyle())
                                         .disabled(model.status[t.id] == .running)
                                 }
@@ -394,7 +394,7 @@ final class SpaceModel: ObservableObject {
             entries.removeAll { $0.id == e.id }
             message = T("\(e.url.lastPathComponent) Savatga yuborildi (\(Format.bytes(e.size))).", "\(e.url.lastPathComponent) moved to Trash (\(Format.bytes(e.size))).", "\(e.url.lastPathComponent) перемещено в Корзину (\(Format.bytes(e.size))).")
         } else {
-            message = T("O'chirib bo'lmadi (himoyalangan yoki ruxsat yo'q).", "Couldn't remove (protected or no permission).", "Не удалось удалить (защищено или нет доступа).")
+            message = T("Öçirib bölmadi (himoyalangan yoki ruxsat yöq).", "Couldn't remove (protected or no permission).", "Не удалось удалить (защищено или нет доступа).")
         }
     }
 }
@@ -405,11 +405,11 @@ struct SpaceLensView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "circle.hexagongrid", title: T("Disk xaritasi", "Disk Map", "Карта диска"),
-                       subtitle: T("Joy qayerga ketganini papkama-papka ko'ring", "See where your space goes, folder by folder", "Смотрите, куда уходит место, папка за папкой")) {
+                       subtitle: T("Joy qayerga ketganini papkama-papka köring", "See where your space goes, folder by folder", "Смотрите, куда уходит место, папка за папкой")) {
                 HStack {
                     Button(T("Uy papkasi", "Home", "Домой")) { model.stack = []; model.open(FS.home) }.buttonStyle(GhostButtonStyle())
                     Button(T("Butun disk", "Whole disk", "Весь диск")) { model.stack = []; model.open(URL(fileURLWithPath: "/")) }.buttonStyle(GhostButtonStyle())
-                    Button(T("Tanlash…", "Choose…", "Выбрать…")) { if let u = pickFolder() { model.stack = []; model.open(u) } }.buttonStyle(GhostButtonStyle())
+                    Button(T("Tanlaş…", "Choose…", "Выбрать…")) { if let u = pickFolder() { model.stack = []; model.open(u) } }.buttonStyle(GhostButtonStyle())
                 }
             }
             if !model.stack.isEmpty {
@@ -429,7 +429,7 @@ struct SpaceLensView: View {
             }
             if let m = model.message { Text(m).foregroundColor(Theme.green) }
             if model.stack.isEmpty {
-                EmptyState(icon: "circle.hexagongrid", text: T("Boshlash uchun yuqoridan joyni tanlang", "Pick a location above to start", "Выберите место сверху, чтобы начать"))
+                EmptyState(icon: "circle.hexagongrid", text: T("Boşlaş uçun yuqoridan joyni tanlang", "Pick a location above to start", "Выберите место сверху, чтобы начать"))
             } else if model.loading {
                 ProgressView(T("Hajmlar hisoblanmoqda…", "Calculating sizes…", "Подсчёт размеров…")).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -445,8 +445,8 @@ struct SpaceLensView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { if e.isDir { model.open(e.url) } }
                     .contextMenu {
-                        Button(T("Finder'da ko'rsatish", "Show in Finder", "Показать в Finder")) { FS.reveal(e.url) }
-                        Button(T("Savatga yuborish", "Move to Trash", "В Корзину")) { model.trash(e) }
+                        Button(T("Finderʼda körsatiş", "Show in Finder", "Показать в Finder")) { FS.reveal(e.url) }
+                        Button(T("Savatga yuboriş", "Move to Trash", "В Корзину")) { model.trash(e) }
                     }
                 }
                 .scrollContentBackground(.hidden)

@@ -57,7 +57,7 @@ enum Protector {
             let prog = item.program
             if matchesAdware(item.label) || matchesAdware(prog) || matchesAdware(item.path) {
                 out.append(Finding(title: item.label,
-                                   detail: T("Ma'lum reklama/keraksiz dasturga o'xshaydi", "Matches known adware / unwanted software",
+                                   detail: T("Maʼlum reklama/keraksiz dasturga öxşaydi", "Matches known adware / unwanted software",
                                              "Похоже на известное рекламное/нежелательное ПО"),
                                    path: item.path, level: .danger, kind: .launchItem(item)))
                 continue
@@ -67,7 +67,7 @@ enum Protector {
             if prog.hasPrefix("/Volumes/") { continue }
             if !FS.fm.fileExists(atPath: prog) {
                 out.append(Finding(title: item.label,
-                                   detail: T("Dasturi o'chirilgan — o'lik agent, olib tashlash xavfsiz",
+                                   detail: T("Dasturi öçirilgan — ölik agent, olib taşlaş xavfsiz",
                                              "Its program is gone — a dead agent, safe to remove",
                                              "Программа удалена — «мёртвый» агент, можно удалить"),
                                    path: item.path, level: .warn, kind: .launchItem(item)))
@@ -77,12 +77,12 @@ enum Protector {
             let sig = signature(prog)
             if !sig.signed {
                 out.append(Finding(title: item.label,
-                                   detail: T("Imzosiz dastur fonda ishlaydi: \(prog)", "Unsigned program runs in the background: \(prog)",
+                                   detail: T("Imzosiz dastur fonda işlaydi: \(prog)", "Unsigned program runs in the background: \(prog)",
                                              "Неподписанная программа работает в фоне: \(prog)"),
                                    path: item.path, level: .warn, kind: .launchItem(item)))
             } else if !sig.valid {
                 out.append(Finding(title: item.label,
-                                   detail: T("Imzo buzilgan (fayl o'zgartirilgan bo'lishi mumkin): \(prog)",
+                                   detail: T("Imzo buzilgan (fayl özgartirilgan bölişi mumkin): \(prog)",
                                              "Broken signature (the file may have been modified): \(prog)",
                                              "Подпись нарушена (файл мог быть изменён): \(prog)"),
                                    path: item.path, level: .warn, kind: .launchItem(item)))
@@ -108,13 +108,13 @@ enum Protector {
                     let browserName = b.components(separatedBy: "/").last ?? b
                     if matchesAdware(name) || matchesAdware(json["description"] as? String ?? "") {
                         out.append(Finding(title: "\(browserName): \(name)",
-                                           detail: T("Ma'lum reklama kengaytmasiga o'xshaydi", "Matches known adware extension",
+                                           detail: T("Maʼlum reklama kengaytmasiga öxşaydi", "Matches known adware extension",
                                                      "Похоже на известное рекламное расширение"),
                                            path: ext.path, level: .danger, kind: .extensionDir(ext)))
                     } else if perms.contains("<all_urls>") || perms.contains("*://*/*") {
                         let shown = name.hasPrefix("__MSG_") ? ext.lastPathComponent : name
                         out.append(Finding(title: "\(browserName): \(shown)",
-                                           detail: T("Barcha saytlardagi ma'lumotlarni o'qiy oladi — tanish bo'lmasa, o'chiring",
+                                           detail: T("Barça saytlardagi maʼlumotlarni öqiy oladi — taniş bölmasa, öçiring",
                                                      "Can read data on every website — remove it if you don't recognize it",
                                                      "Может читать данные на всех сайтах — удалите, если не узнаёте"),
                                            path: ext.path, level: .info, kind: .extensionDir(ext)))
@@ -127,11 +127,11 @@ enum Protector {
         for app in AppScanner.installedApps() {
             if matchesAdware(app.name) || matchesAdware(app.bundleID) {
                 out.append(Finding(title: app.name,
-                                   detail: T("Ma'lum keraksiz dastur", "Known unwanted software", "Известное нежелательное ПО"),
+                                   detail: T("Maʼlum keraksiz dastur", "Known unwanted software", "Известное нежелательное ПО"),
                                    path: app.url.path, level: .danger, kind: .app(app.url)))
             } else if !signature(app.url.path).signed {
                 out.append(Finding(title: app.name,
-                                   detail: T("Imzosiz ilova — manbasini bilsangiz, xavotir yo'q",
+                                   detail: T("Imzosiz ilova — manbasini bilsangiz, xavotir yöq",
                                              "Unsigned app — fine if you trust where it came from",
                                              "Неподписанное приложение — нормально, если вы доверяете источнику"),
                                    path: app.url.path, level: .info, kind: .app(app.url)))
@@ -180,7 +180,7 @@ final class ProtectionModel: ObservableObject {
                let u = URL(string: "chrome://extensions/?id=\(id)") {
                 NSWorkspace.shared.open([u], withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
             }
-            message = T("Brauzerda ochilgan sahifada «Olib tashlash»ni bosing.", "Click Remove on the page that opened in the browser.",
+            message = T("Brauzerda oçilgan sahifada «Olib taşlaş»ni bosing.", "Click Remove on the page that opened in the browser.",
                         "Нажмите «Удалить» на открывшейся странице браузера.")
         case .app(let url):
             let title = f.title
@@ -193,7 +193,7 @@ final class ProtectionModel: ObservableObject {
                     self.message = T("\(title) Savatga yuborildi.", "\(title) moved to Trash.", "\(title) перемещено в Корзину.")
                     self.findings.removeAll { $0.id == f.id }
                 } else {
-                    self.message = T("O'chirib bo'lmadi — ilova ochiq bo'lishi mumkin.", "Couldn't remove — it may be running.",
+                    self.message = T("Öçirib bölmadi — ilova oçiq bölişi mumkin.", "Couldn't remove — it may be running.",
                                      "Не удалось удалить — возможно, запущено.")
                 }
             }
@@ -208,10 +208,10 @@ struct ProtectionView: View {
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(icon: "checkmark.shield",
                        title: T("Himoya", "Protection", "Защита"),
-                       subtitle: T("Reklama dasturlari, imzosiz fon agentlari va shubhali brauzer kengaytmalari",
+                       subtitle: T("Reklama dasturlari, imzosiz fon agentlari va şubhali brauzer kengaytmalari",
                                    "Adware, unsigned background agents and suspicious browser extensions",
                                    "Рекламное ПО, неподписанные фоновые агенты и подозрительные расширения")) {
-                Button(model.scanning ? T("Tekshirilmoqda…", "Scanning…", "Проверка…") : T("Tekshirish", "Scan", "Проверить")) {
+                Button(model.scanning ? T("Tekşirilmoqda…", "Scanning…", "Проверка…") : T("Tekşiriş", "Scan", "Проверить")) {
                     model.scan()
                 }
                 .buttonStyle(GlowButtonStyle()).disabled(model.scanning)
@@ -222,17 +222,17 @@ struct ProtectionView: View {
                 VStack(spacing: 14) {
                     Spacer()
                     ProgressView().controlSize(.large)
-                    Text(T("Agentlar, ilovalar va kengaytmalar tekshirilmoqda…", "Checking agents, apps and extensions…",
+                    Text(T("Agentlar, ilovalar va kengaytmalar tekşirilmoqda…", "Checking agents, apps and extensions…",
                            "Проверка агентов, приложений и расширений…")).foregroundStyle(Theme.muted)
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else if !model.scanned {
-                EmptyState(icon: "checkmark.shield", text: T("«Tekshirish»ni bosing", "Press Scan", "Нажмите «Проверить»"))
+                EmptyState(icon: "checkmark.shield", text: T("«Tekşiriş»ni bosing", "Press Scan", "Нажмите «Проверить»"))
             } else if model.findings.isEmpty {
                 VStack(spacing: 12) {
                     Spacer()
                     SuccessBurst()
-                    Text(T("Hech qanday xavf topilmadi", "No threats found", "Угроз не найдено")).font(.title3.bold())
+                    Text(T("Heç qanday xavf topilmadi", "No threats found", "Угроз не найдено")).font(.title3.bold())
                     Spacer()
                 }.frame(maxWidth: .infinity)
             } else {
@@ -257,7 +257,7 @@ struct ProtectionView: View {
                                     Spacer()
                                     Button { FS.reveal(URL(fileURLWithPath: f.path)) } label: { Image(systemName: "magnifyingglass") }
                                         .buttonStyle(.borderless)
-                                    Button(T("Olib tashlash", "Remove", "Удалить")) { model.remove(f) }
+                                    Button(T("Olib taşlaş", "Remove", "Удалить")) { model.remove(f) }
                                         .buttonStyle(GhostButtonStyle())
                                 }
                             }

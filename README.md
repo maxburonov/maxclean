@@ -62,19 +62,19 @@ Max Clean updates itself automatically.
 
 ---
 
-## O'zbekcha
+## Özbekça
 
-**Max Clean** — Apple Silicon Mac'lar uchun tez va chiroyli tozalovchi dastur. Diskda joy bo'shatadi, Mac'ni tezlashtiradi va sog'lom saqlaydi. Hammasi Mac'ingizning o'zida ishlaydi.
+**Max Clean** — Apple Silicon Macʼlar uçun tez va çiroyli tozalovçi dastur. Diskda joy böşatadi, Macʼni tezlaştiradi va soğlom saqlaydi. Hammasi Macʼingizning özida işlaydi.
 
-**O'rnatish:**
+**Örnatiş:**
 1. [Oxirgi versiya](https://github.com/maxburonov/maxclean/releases/latest/) sahifasidan **MaxClean-x.y.z.dmg** ni yuklab oling.
-2. Uni ochib, **Max Clean**ni **Applications** papkasiga torting.
-3. Max Clean'ni ochib, kalitingizni kiriting.
-4. Tavsiya: **System Settings → Privacy & Security → Full Disk Access** → Max Clean'ni yoqing.
+2. Uni oçib, **Max Clean**ni **Applications** papkasiga torting.
+3. Max Cleanʼni oçib, kalitingizni kiriting.
+4. Tavsiya: **System Settings → Privacy & Security → Full Disk Access** → Max Cleanʼni yoqing.
 
-Dastur yangi versiyalarni o'zi o'rnatadi. Interfeys tili: o'zbekcha, inglizcha, ruscha.
+Dastur yangi versiyalarni özi örnatadi. Interfeys tili: özbekça, inglizça, rusça.
 
-**Imkoniyatlar:** aqlli tozalash, tizim keraksizlari, disk xaritasi, ilovalarni qoldiqlari bilan o'chirish, RAM va tezlik, himoya (adware, shubhali agentlar), katta va dublikat fayllar, menyu paneli.
+**Imkoniyatlar:** aqlli tozalaş, tizim keraksizlari, disk xaritasi, ilovalarni qoldiqlari bilan öçiriş, RAM va tezlik, himoya (adware, şubhali agentlar), katta va dublikat fayllar, menyu paneli.
 
 ---
 

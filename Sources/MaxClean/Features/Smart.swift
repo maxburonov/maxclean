@@ -39,8 +39,8 @@ enum SmartAnalyzer {
 
         if freeRatio < 0.10 || diskFree < 15_000_000_000 {
             tips.append(SmartTip(id: "disk", icon: "externaldrive.badge.exclamationmark",
-                                 title: T("Disk deyarli to'la", "Disk is almost full", "Диск почти заполнен"),
-                                 detail: T("Atigi \(Format.bytes(diskFree)) bo'sh. macOS sekinlashadi — tozalashni boshlang.",
+                                 title: T("Disk deyarli töla", "Disk is almost full", "Диск почти заполнен"),
+                                 detail: T("Atigi \(Format.bytes(diskFree)) böş. macOS sekinlaşadi — tozalaşni boşlang.",
                                            "Only \(Format.bytes(diskFree)) free. macOS slows down — start a cleanup.",
                                            "Свободно всего \(Format.bytes(diskFree)). macOS замедляется — начните очистку."),
                                  level: .critical, panel: .junk))
@@ -52,8 +52,8 @@ enum SmartAnalyzer {
                       "~/Library/Caches/com.anthropic.claudefordesktop"].reduce(Int64(0)) { $0 + dirSize($1) }
         if claude > 1_000_000_000 {
             tips.append(SmartTip(id: "claude", icon: "brain",
-                                 title: T("Claude keshi katta", "Claude cache is large", "Большой кэш Claude"),
-                                 detail: T("Claude Desktop \(Format.bytes(claude)) egallagan. Kerak bo'lsa qayta yuklanadi.",
+                                 title: T("Claude keşi katta", "Claude cache is large", "Большой кэш Claude"),
+                                 detail: T("Claude Desktop \(Format.bytes(claude)) egallagan. Kerak bölsa qayta yuklanadi.",
                                            "Claude Desktop uses \(Format.bytes(claude)). It's re-downloaded when needed.",
                                            "Claude Desktop занимает \(Format.bytes(claude)). Скачается заново при необходимости."),
                                  level: .warn, panel: .junk, size: claude))
@@ -62,8 +62,8 @@ enum SmartAnalyzer {
         let caches = dirSize("~/Library/Caches")
         if caches > 2_000_000_000 {
             tips.append(SmartTip(id: "caches", icon: "archivebox",
-                                 title: T("Keshlar to'planib qolgan", "Caches have piled up", "Накопился кэш"),
-                                 detail: T("\(Format.bytes(caches)) kesh — xavfsiz tozalanadi.",
+                                 title: T("Keşlar töplanib qolgan", "Caches have piled up", "Накопился кэш"),
+                                 detail: T("\(Format.bytes(caches)) keş — xavfsiz tozalanadi.",
                                            "\(Format.bytes(caches)) of caches — safe to clean.",
                                            "\(Format.bytes(caches)) кэша — можно безопасно удалить."),
                                  level: .warn, panel: .junk, size: caches))
@@ -73,7 +73,7 @@ enum SmartAnalyzer {
         if derived > 2_000_000_000 {
             tips.append(SmartTip(id: "xcode", icon: "hammer",
                                  title: "Xcode DerivedData",
-                                 detail: T("\(Format.bytes(derived)) — loyihalar qayta yig'ilganda tiklanadi.",
+                                 detail: T("\(Format.bytes(derived)) — loyihalar qayta yiğilganda tiklanadi.",
                                            "\(Format.bytes(derived)) — rebuilt automatically on next build.",
                                            "\(Format.bytes(derived)) — восстановится при следующей сборке."),
                                  level: .info, panel: .junk, size: derived))
@@ -82,7 +82,7 @@ enum SmartAnalyzer {
         let trash = TrashInfo.size()
         if trash > 500_000_000 {
             tips.append(SmartTip(id: "trash", icon: "trash",
-                                 title: T("Savat to'la", "Trash is full", "Корзина переполнена"),
+                                 title: T("Savat töla", "Trash is full", "Корзина переполнена"),
                                  detail: T("Savatda \(Format.bytes(trash)) yotibdi.",
                                            "\(Format.bytes(trash)) is sitting in the Trash.",
                                            "В Корзине лежит \(Format.bytes(trash))."),
@@ -93,7 +93,7 @@ enum SmartAnalyzer {
         if runner > 2_000_000_000 {
             tips.append(SmartTip(id: "runner", icon: "server.rack",
                                  title: T("GitHub build-server joy egallagan", "GitHub runner is using space", "GitHub runner занимает место"),
-                                 detail: T("actions-runner'da \(Format.bytes(runner)) build qoldiqlari bor.",
+                                 detail: T("actions-runnerʼda \(Format.bytes(runner)) build qoldiqlari bor.",
                                            "actions-runner holds \(Format.bytes(runner)) of build leftovers.",
                                            "В actions-runner \(Format.bytes(runner)) остатков сборок."),
                                  level: .warn, panel: .junk, size: runner))
@@ -104,8 +104,8 @@ enum SmartAnalyzer {
             .reduce(Int64(0)) { $0 + FS.allocatedSize(of: $1) }
         if macInstallers > 0 {
             tips.append(SmartTip(id: "macinstall", icon: "applelogo",
-                                 title: T("Eski macOS o'rnatuvchisi", "Old macOS installer", "Старый установщик macOS"),
-                                 detail: T("\(Format.bytes(macInstallers)) Applications'da — kerak bo'lmasa o'chiring (qayta yuklab olsa bo'ladi).",
+                                 title: T("Eski macOS örnatuvçisi", "Old macOS installer", "Старый установщик macOS"),
+                                 detail: T("\(Format.bytes(macInstallers)) Applicationsʼda — kerak bölmasa öçiring (qayta yuklab olsa böladi).",
                                            "\(Format.bytes(macInstallers)) in Applications — remove if unused (can be re-downloaded).",
                                            "\(Format.bytes(macInstallers)) в «Программах» — удалите, если не нужен (можно скачать снова)."),
                                  level: .info, panel: .junk, size: macInstallers))
@@ -114,8 +114,8 @@ enum SmartAnalyzer {
         let ai = dirSize("~/.cache/huggingface/hub") + dirSize("~/.cache/torch")
         if ai > 5_000_000_000 {
             tips.append(SmartTip(id: "aimodels", icon: "cpu",
-                                 title: T("AI modellar keshi katta", "Large AI model cache", "Большой кэш AI-моделей"),
-                                 detail: T("\(Format.bytes(ai)) model. Ishlatmayotganlarini o'chirsangiz bo'ladi.",
+                                 title: T("AI modellar keşi katta", "Large AI model cache", "Большой кэш AI-моделей"),
+                                 detail: T("\(Format.bytes(ai)) model. Işlatmayotganlarini öçirsangiz böladi.",
                                            "\(Format.bytes(ai)) of models. Remove the ones you no longer use.",
                                            "\(Format.bytes(ai)) моделей. Удалите неиспользуемые."),
                                  level: .info, panel: .junk, size: ai))
@@ -126,8 +126,8 @@ enum SmartAnalyzer {
             .reduce(Int64(0)) { $0 + FS.allocatedSize(of: $1) }
         if installers > 300_000_000 {
             tips.append(SmartTip(id: "installers", icon: "shippingbox",
-                                 title: T("Eski o'rnatuvchilar", "Leftover installers", "Старые установщики"),
-                                 detail: T("Downloads'da \(Format.bytes(installers)) .dmg/.pkg — ilovalar allaqachon o'rnatilgan bo'lsa, keraksiz.",
+                                 title: T("Eski örnatuvçilar", "Leftover installers", "Старые установщики"),
+                                 detail: T("Downloadsʼda \(Format.bytes(installers)) .dmg/.pkg — ilovalar allaqaçon örnatilgan bölsa, keraksiz.",
                                            "\(Format.bytes(installers)) of .dmg/.pkg in Downloads — not needed once apps are installed.",
                                            "\(Format.bytes(installers)) .dmg/.pkg в Загрузках — не нужны после установки."),
                                  level: .info, panel: .junk, size: installers))
@@ -146,7 +146,7 @@ enum SmartAnalyzer {
         if mem.fraction > 0.85 || mem.swapUsed > 2_000_000_000 {
             tips.append(SmartTip(id: "ram", icon: "memorychip",
                                  title: T("Xotira bosimi yuqori", "High memory pressure", "Высокая нагрузка на память"),
-                                 detail: T("RAM \(Int(mem.fraction * 100))% band, swap \(Format.mem(mem.swapUsed)). Og'ir ilovalarni yoping.",
+                                 detail: T("RAM \(Int(mem.fraction * 100))% band, swap \(Format.mem(mem.swapUsed)). Oğir ilovalarni yoping.",
                                            "RAM \(Int(mem.fraction * 100))% used, swap \(Format.mem(mem.swapUsed)). Close heavy apps.",
                                            "RAM занята на \(Int(mem.fraction * 100))%, swap \(Format.mem(mem.swapUsed)). Закройте тяжёлые приложения."),
                                  level: .warn, panel: .memory))
@@ -155,8 +155,8 @@ enum SmartAnalyzer {
         let agents = thirdPartyAgents()
         if agents > 8 {
             tips.append(SmartTip(id: "agents", icon: "power",
-                                 title: T("Fon agentlari ko'p", "Many background agents", "Много фоновых агентов"),
-                                 detail: T("\(agents) ta uchinchi tomon agenti ishga tushishni sekinlashtirishi mumkin.",
+                                 title: T("Fon agentlari köp", "Many background agents", "Много фоновых агентов"),
+                                 detail: T("\(agents) ta uçinçi tomon agenti işga tuşişni sekinlaştirişi mumkin.",
                                            "\(agents) third-party agents may slow down startup.",
                                            "\(agents) сторонних агентов могут замедлять запуск."),
                                  level: .info, panel: .startup))
@@ -165,8 +165,8 @@ enum SmartAnalyzer {
         let days = Int(ProcessInfo.processInfo.systemUptime / 86400)
         if days >= 14 {
             tips.append(SmartTip(id: "uptime", icon: "arrow.clockwise",
-                                 title: T("Qayta yuklash vaqti", "Time to restart", "Пора перезагрузить"),
-                                 detail: T("Mac \(days) kundan beri o'chmagan. Qayta yuklash xotira va keshlarni yangilaydi.",
+                                 title: T("Qayta yuklaş vaqti", "Time to restart", "Пора перезагрузить"),
+                                 detail: T("Mac \(days) kundan beri öçmagan. Qayta yuklaş xotira va keşlarni yangilaydi.",
                                            "Your Mac has been up for \(days) days. A restart refreshes memory and caches.",
                                            "Mac работает \(days) дней без перезагрузки. Перезагрузка освежит память и кэши."),
                                  level: .info, panel: nil))
@@ -256,8 +256,8 @@ final class SmartModel: ObservableObject {
             next[p.pid] = n
             if n >= 3, Date().timeIntervalSince(alerted[p.name] ?? .distantPast) > 3600 {
                 alerted[p.name] = Date()
-                notify(T("\(p.name) CPU'ni band qilmoqda", "\(p.name) is hogging the CPU", "\(p.name) нагружает CPU"),
-                       T("\(Int(p.cpu))% — 3 daqiqadan beri. Max Clean → Tezlik bo'limida yopishingiz mumkin.",
+                notify(T("\(p.name) CPUʼni band qilmoqda", "\(p.name) is hogging the CPU", "\(p.name) нагружает CPU"),
+                       T("\(Int(p.cpu))% — 3 daqiqadan beri. Max Clean → Tezlik bölimida yopişingiz mumkin.",
                          "\(Int(p.cpu))% for 3+ minutes. You can quit it in Max Clean → Speed.",
                          "\(Int(p.cpu))% уже 3+ минуты. Закрыть можно в Max Clean → Скорость."))
             }
@@ -272,8 +272,8 @@ final class SmartModel: ObservableObject {
             let last = defaults.double(forKey: "lastDiskAlert")
             if Date().timeIntervalSince1970 - last > 6 * 3600 {
                 defaults.set(Date().timeIntervalSince1970, forKey: "lastDiskAlert")
-                notify(T("Disk deyarli to'la", "Disk is almost full", "Диск почти заполнен"),
-                       T("Atigi \(Format.bytes(d.free)) bo'sh qoldi. Max Clean bilan tozalang.",
+                notify(T("Disk deyarli töla", "Disk is almost full", "Диск почти заполнен"),
+                       T("Atigi \(Format.bytes(d.free)) böş qoldi. Max Clean bilan tozalang.",
                          "Only \(Format.bytes(d.free)) left. Clean up with Max Clean.",
                          "Осталось \(Format.bytes(d.free)). Очистите с Max Clean."))
             }
@@ -286,8 +286,8 @@ final class SmartModel: ObservableObject {
                 let freed = await Task.detached(priority: .background) { SmartModel.runSafeClean(ctx: ctx) }.value
                 lastAuto = Format.bytes(freed)
                 if freed > 0 {
-                    notify(T("Avtomatik tozalash", "Auto-clean", "Автоочистка"),
-                           T("\(Format.bytes(freed)) kesh va log tozalandi.",
+                    notify(T("Avtomatik tozalaş", "Auto-clean", "Автоочистка"),
+                           T("\(Format.bytes(freed)) keş va log tozalandi.",
                              "\(Format.bytes(freed)) of caches and logs removed.",
                              "Удалено \(Format.bytes(freed)) кэша и логов."))
                 }
@@ -345,7 +345,7 @@ struct SmartTipsCard: View {
                     }
                 }
                 if smart.tips.isEmpty && !smart.analyzing {
-                    Label(T("Mac yaxshi holatda. Hozircha maslahat yo'q.", "Your Mac is in good shape. No suggestions right now.",
+                    Label(T("Mac yaxşi holatda. Hozirça maslahat yöq.", "Your Mac is in good shape. No suggestions right now.",
                             "Mac в хорошем состоянии. Советов пока нет."), systemImage: "checkmark.seal.fill")
                         .foregroundColor(Theme.green)
                 }
@@ -361,7 +361,7 @@ struct SmartTipsCard: View {
                         }
                         Spacer()
                         if let p = tip.panel {
-                            Button(T("Hal qilish", "Fix", "Исправить")) { go(p) }.buttonStyle(GhostButtonStyle())
+                            Button(T("Hal qiliş", "Fix", "Исправить")) { go(p) }.buttonStyle(GhostButtonStyle())
                         }
                     }
                 }

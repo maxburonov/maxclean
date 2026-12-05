@@ -47,18 +47,18 @@ enum Panel: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .dashboard: return T("Aqlli tekshiruv", "Smart Scan", "Умная проверка")
+        case .dashboard: return T("Aqlli tekşiruv", "Smart Scan", "Умная проверка")
         case .junk: return T("Tizim keraksizlari", "System Junk", "Системный мусор")
         case .large: return T("Katta fayllar", "Large Files", "Большие файлы")
         case .duplicates: return T("Dublikatlar", "Duplicates", "Дубликаты")
-        case .dev: return T("Dasturchi keraksizlari", "Developer Junk", "Мусор разработчика")
-        case .uninstaller: return T("Ilovalarni o'chirish", "Uninstaller", "Деинсталлятор")
-        case .startup: return T("Avto-ishga tushish", "Launch Agents", "Автозапуск")
+        case .dev: return T("Dasturçi keraksizlari", "Developer Junk", "Мусор разработчика")
+        case .uninstaller: return T("Ilovalarni öçiriş", "Uninstaller", "Деинсталлятор")
+        case .startup: return T("Avto-işga tuşiş", "Launch Agents", "Автозапуск")
         case .firewall: return T("Internet blokirovkasi", "App Firewall", "Блокировка сети")
         case .memory: return T("Tezlik va xotira", "Speed & Memory", "Скорость и память")
         case .maintenance: return T("Texnik xizmat", "Maintenance", "Обслуживание")
         case .space: return T("Disk xaritasi", "Disk Map", "Карта диска")
-        case .updates: return T("Yangilanishlar", "Updates", "Обновления")
+        case .updates: return T("Yangilanişlar", "Updates", "Обновления")
         case .analyzer: return T("Disk tahlili", "Disk Analyzer", "Анализ диска")
         case .browsers: return T("Brauzerlar", "Browsers", "Браузеры")
         case .protection: return T("Himoya", "Protection", "Защита")
@@ -120,7 +120,7 @@ struct PanelGroup: Identifiable {
     static var all: [PanelGroup] {
         [
             PanelGroup(title: "", items: [.dashboard]),
-            PanelGroup(title: T("Tozalash", "Cleanup", "Очистка"), items: [.junk, .browsers, .large, .duplicates, .dev]),
+            PanelGroup(title: T("Tozalaş", "Cleanup", "Очистка"), items: [.junk, .browsers, .large, .duplicates, .dev]),
             PanelGroup(title: T("Ilovalar", "Applications", "Приложения"), items: [.uninstaller, .updates, .startup]),
             PanelGroup(title: T("Xavfsizlik", "Security", "Безопасность"), items: [.protection, .firewall]),
             PanelGroup(title: T("Tezlik", "Speed", "Скорость"), items: [.memory, .maintenance]),
@@ -338,17 +338,17 @@ struct DashboardView: View {
 
     var headline: String {
         switch scan.phase {
-        case .scanning: return T("Mac tekshirilmoqda…", "Checking your Mac…", "Проверяем Mac…")
+        case .scanning: return T("Mac tekşirilmoqda…", "Checking your Mac…", "Проверяем Mac…")
         case .results:
-            if scan.nothingFound && !scan.canRun { return T("Mac'ingiz toza ✓", "Your Mac is clean ✓", "Ваш Mac чист ✓") }
-            return T("\(Format.bytes(scan.estimate)) bo'shatish mumkin", "\(Format.bytes(scan.estimate)) can be freed",
+            if scan.nothingFound && !scan.canRun { return T("Macʼingiz toza ✓", "Your Mac is clean ✓", "Ваш Mac чист ✓") }
+            return T("\(Format.bytes(scan.estimate)) böşatiş mumkin", "\(Format.bytes(scan.estimate)) can be freed",
                                 "Можно освободить \(Format.bytes(scan.estimate))")
         case .running: return T("Bajarilmoqda…", "Working…", "Выполняется…")
         case .done: return scan.freedReal > 0
-            ? T("Diskda \(Format.bytes(scan.freedReal)) bo'shadi!", "\(Format.bytes(scan.freedReal)) freed on disk!",
+            ? T("Diskda \(Format.bytes(scan.freedReal)) böşadi!", "\(Format.bytes(scan.freedReal)) freed on disk!",
                 "На диске освобождено \(Format.bytes(scan.freedReal))!")
             : T("Tayyor!", "All done!", "Готово!")
-        case .idle: return T("Mac'ingizni tozalaymizmi?", "Ready to clean your Mac?", "Почистим ваш Mac?")
+        case .idle: return T("Macʼingizni tozalaymizmi?", "Ready to clean your Mac?", "Почистим ваш Mac?")
         }
     }
 
@@ -360,17 +360,17 @@ struct DashboardView: View {
             let rest = scan.uncheckedJunk
             if rest > 0 {
                 let b = Format.bytes(rest)
-                return T("Xavfsiz o'chiriladigan narsa qolmadi. «Tizim keraksizlari»da yana \(b) bor: ochiq ilovalar keshi, .dmg, iOS zaxiralari kabi — ular ataylab belgilanmagan, xohlasangiz o'zingiz ko'rib chiqing.",
+                return T("Xavfsiz öçiriladigan narsa qolmadi. «Tizim keraksizlari»da yana \(b) bor: oçiq ilovalar keşi, .dmg, iOS zaxiralari kabi — ular ataylab belgilanmagan, xohlasangiz özingiz körib çiqing.",
                          "Nothing left that's safe to remove automatically. System Junk has \(b) more — open apps' caches, .dmg files, iOS backups — left unchecked on purpose. Review them yourself if you like.",
                          "Безопасно удалять больше нечего. В «Системном мусоре» ещё \(b): кэш открытых приложений, .dmg, резервные копии iOS — они не отмечены специально, проверьте их сами.")
             }
             return T("Tozalanadigan narsa topilmadi", "Nothing to clean right now", "Сейчас нечего чистить")
-        case .results: return T("Keraksizlarni tanlang va «Bajarish»ni bosing — hammasi bir martada",
+        case .results: return T("Keraksizlarni tanlang va «Bajariş»ni bosing — hammasi bir martada",
                                 "Pick what to include and press Run — everything at once",
                                 "Выберите нужное и нажмите «Выполнить» — всё за один раз")
-        case .done: return T("Bu — taxmin emas, diskda o'lchangan haqiqiy natija", "Measured on disk — not an estimate",
+        case .done: return T("Bu — taxmin emas, diskda ölçangan haqiqiy natija", "Measured on disk — not an estimate",
                              "Измерено на диске — не оценка")
-        case .idle: return T("Bitta tugma: keraksiz fayllar, Savat, snapshotlar, RAM, himoya, yangilanishlar va disk tahlili",
+        case .idle: return T("Bitta tugma: keraksiz fayllar, Savat, snapshotlar, RAM, himoya, yangilanişlar va disk tahlili",
                              "One click: junk, Trash, snapshots, RAM, protection, updates and disk analysis",
                              "Одна кнопка: мусор, Корзина, снимки, RAM, защита, обновления и анализ диска")
         }
@@ -387,14 +387,14 @@ struct DashboardView: View {
                         HStack {
                             Image(systemName: "lock.shield").font(.title).foregroundColor(Theme.orange)
                             VStack(alignment: .leading) {
-                                Text(T("To'liq disk ruxsati kerak", "Full Disk Access needed", "Нужен полный доступ к диску")).font(.system(size: 15.5, weight: .semibold))
-                                Text(T("Mail, Savat va konteynerlarni tozalash uchun Max Clean'ga «Full Disk Access» bering.",
+                                Text(T("Töliq disk ruxsati kerak", "Full Disk Access needed", "Нужен полный доступ к диску")).font(.system(size: 15.5, weight: .semibold))
+                                Text(T("Mail, Savat va konteynerlarni tozalaş uçun Max Cleanʼga «Full Disk Access» bering.",
                                        "Grant Max Clean Full Disk Access to clean Mail, Trash and containers.",
                                        "Дайте Max Clean полный доступ к диску, чтобы чистить Mail, Корзину и контейнеры."))
                                     .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                             }
                             Spacer()
-                            Button(T("Ruxsat berish", "Grant access", "Разрешить")) { Permissions.openFullDiskAccess() }
+                            Button(T("Ruxsat beriş", "Grant access", "Разрешить")) { Permissions.openFullDiskAccess() }
                                 .buttonStyle(GlowButtonStyle())
                             Button { fda = Permissions.hasFullDiskAccess } label: { Image(systemName: "arrow.clockwise") }
                                 .buttonStyle(.borderless)
@@ -425,10 +425,10 @@ struct DashboardView: View {
                         SuccessBurst().transition(.scale.combined(with: .opacity))
                     case .results:
                         if !scan.nothingFound || scan.canRun {
-                            BigScanButton(title: T("Bajarish", "Run", "Выполнить"), busy: false) { confirmRun = true }
+                            BigScanButton(title: T("Bajariş", "Run", "Выполнить"), busy: false) { confirmRun = true }
                                 .disabled(!scan.canRun)
                         } else {
-                            BigScanButton(title: T("Qayta tekshirish", "Scan again", "Проверить снова"), busy: false) { scan.scan() }
+                            BigScanButton(title: T("Qayta tekşiriş", "Scan again", "Проверить снова"), busy: false) { scan.scan() }
                         }
                     case .running:
                         BigScanButton(title: "", busy: true) {}
@@ -436,7 +436,7 @@ struct DashboardView: View {
                         if junk.justCleaned {
                             SuccessBurst().transition(.scale.combined(with: .opacity))
                         } else {
-                            BigScanButton(title: T("Skanerlash", "Scan", "Сканировать"), busy: false) { scan.scan() }
+                            BigScanButton(title: T("Skanerlaş", "Scan", "Сканировать"), busy: false) { scan.scan() }
                         }
                     }
                 }
@@ -446,9 +446,9 @@ struct DashboardView: View {
                                       "Clean the selected items? (~\(Format.bytes(scan.estimate)))",
                                       "Очистить выбранное? (~\(Format.bytes(scan.estimate)))"),
                                     isPresented: $confirmRun) {
-                    Button(T("Bajarish", "Run", "Выполнить"), role: .destructive) { scan.run() }
+                    Button(T("Bajariş", "Run", "Выполнить"), role: .destructive) { scan.run() }
                 } message: {
-                    Text(T("Savat, eski loyiha fayllari va (yoqilgan bo'lsa) snapshotlarni qaytarib bo'lmaydi. Qolgani Savatga yoki butunlay o'chiriladi — Sozlamalarga qarab.",
+                    Text(T("Savat, eski loyiha fayllari va (yoqilgan bölsa) snapshotlarni qaytarib bölmaydi. Qolgani Savatga yoki butunlay öçiriladi — Sozlamalarga qarab.",
                            "Trash, old project files and (if enabled) snapshots can't be restored. Other items are trashed or deleted per your Settings.",
                            "Корзину, старые файлы проектов и (если включено) снимки нельзя восстановить. Остальное — в Корзину или удаляется по настройкам."))
                 }
@@ -457,7 +457,7 @@ struct DashboardView: View {
 
                 if scan.phase == .results {
                     SmartScanResults(go: go)
-                    Button(T("Bekor qilish", "Cancel", "Отмена")) { scan.reset() }.buttonStyle(GhostButtonStyle())
+                    Button(T("Bekor qiliş", "Cancel", "Отмена")) { scan.reset() }.buttonStyle(GhostButtonStyle())
                 }
                 if scan.phase == .done {
                     VStack(alignment: .leading, spacing: 4) {
@@ -465,7 +465,7 @@ struct DashboardView: View {
                             Label(n, systemImage: "checkmark.circle.fill").font(.system(size: 14)).foregroundColor(Theme.green)
                         }
                     }
-                    Button(T("Yana skanerlash", "Scan again", "Сканировать снова")) { scan.reset(); scan.scan() }
+                    Button(T("Yana skanerlaş", "Scan again", "Сканировать снова")) { scan.reset(); scan.scan() }
                         .buttonStyle(GhostButtonStyle())
                 }
 
@@ -482,7 +482,7 @@ struct DashboardView: View {
                                                               : T("Bosim: past", "Pressure: low", "Нагрузка: низкая"))
                     StatCard(title: T("PROTSESSOR", "PROCESSOR", "ПРОЦЕССОР"),
                              value: String(format: "%.1f", memory.loadAvg),
-                             unit: T("o'rtacha yuk", "load avg", "ср. нагрузка"),
+                             unit: T("örtaça yuk", "load avg", "ср. нагрузка"),
                              fraction: min(1, memory.loadAvg / Double(max(1, ProcessInfo.processInfo.activeProcessorCount))),
                              color: Theme.accent,
                              note: "\(ProcessInfo.processInfo.activeProcessorCount) " + T("yadro", "cores", "ядер"))
@@ -494,24 +494,24 @@ struct DashboardView: View {
                                 .font(.system(size: 24, weight: .bold)).numericTransition()
                             Spacer(minLength: 0)
                             if let t = trashSize, t > 0 {
-                                Button(emptyingTrash ? T("Bo'shatilmoqda…", "Emptying…", "Очистка…") : T("Bo'shatish", "Empty", "Очистить")) {
+                                Button(emptyingTrash ? T("Böşatilmoqda…", "Emptying…", "Очистка…") : T("Böşatiş", "Empty", "Очистить")) {
                                     confirmEmpty = true
                                 }
                                 .buttonStyle(GhostButtonStyle())
                                 .disabled(emptyingTrash || junk.cleaning)
                             } else {
                                 Text(!fda ? T("Full Disk Access kerak", "Needs Full Disk Access", "Нужен полный доступ")
-                                     : (trashSize == nil ? T("Hisoblanmoqda…", "Measuring…", "Подсчёт…") : T("Bo'sh", "Empty", "Пусто")))
+                                     : (trashSize == nil ? T("Hisoblanmoqda…", "Measuring…", "Подсчёт…") : T("Böş", "Empty", "Пусто")))
                                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
                             }
                         }
                         .frame(height: 96, alignment: .topLeading)
-                        .confirmationDialog(T("Savat butunlay bo'shatilsinmi?", "Empty the Trash permanently?", "Очистить Корзину навсегда?"),
+                        .confirmationDialog(T("Savat butunlay böşatilsinmi?", "Empty the Trash permanently?", "Очистить Корзину навсегда?"),
                                             isPresented: $confirmEmpty) {
-                            Button(T("Bo'shatish (\(Format.bytes(trashSize ?? 0)))", "Empty (\(Format.bytes(trashSize ?? 0)))",
+                            Button(T("Böşatiş (\(Format.bytes(trashSize ?? 0)))", "Empty (\(Format.bytes(trashSize ?? 0)))",
                                      "Очистить (\(Format.bytes(trashSize ?? 0)))"), role: .destructive) { emptyTrash() }
                         } message: {
-                            Text(T("Fayllarni qaytarib bo'lmaydi.", "Files can't be restored afterwards.", "Восстановить файлы будет нельзя."))
+                            Text(T("Fayllarni qaytarib bölmaydi.", "Files can't be restored afterwards.", "Восстановить файлы будет нельзя."))
                         }
                     }
                 }
@@ -609,49 +609,49 @@ struct SettingsView: View {
                 Card {
                     VStack(alignment: .leading, spacing: 10) {
                         Label(T("Aqlli rejim", "Smart mode", "Умный режим"), systemImage: "wand.and.stars").font(.system(size: 15.5, weight: .semibold))
-                        Toggle(T("Har hafta keshlar va loglarni avtomatik tozalash", "Auto-clean caches and logs every week",
+                        Toggle(T("Har hafta keşlar va loglarni avtomatik tozalaş", "Auto-clean caches and logs every week",
                                  "Автоочистка кэша и логов раз в неделю"), isOn: $smart.autoClean).toggleStyle(.switch)
-                        Toggle(T("Disk to'lganda ogohlantirish (10 GB dan kam)", "Warn me when the disk is almost full (under 10 GB)",
+                        Toggle(T("Disk tölganda ogohlantiriş (10 GB dan kam)", "Warn me when the disk is almost full (under 10 GB)",
                                  "Предупреждать, когда диск почти заполнен (меньше 10 ГБ)"), isOn: $smart.lowDiskAlert).toggleStyle(.switch)
-                        Toggle(T("Dock'da doim ko'rsatish (o'chiq bo'lsa — oyna yopilganda faqat menyu panelida qoladi)",
+                        Toggle(T("Dockʼda doim körsatiş (öçiq bölsa — oyna yopilganda faqat menyu panelida qoladi)",
                                  "Always show in Dock (off — lives in the menu bar when the window is closed)",
                                  "Всегда показывать в Dock (выкл. — после закрытия окна остаётся в строке меню)"),
                                isOn: $keepInDock).toggleStyle(.switch)
-                        Toggle(T("Harakatlanuvchi fon (ko'proq CPU/GPU ishlatadi)", "Animated background (uses more CPU/GPU)",
+                        Toggle(T("Harakatlanuvçi fon (köproq CPU/GPU işlatadi)", "Animated background (uses more CPU/GPU)",
                                  "Анимированный фон (больше нагрузка на CPU/GPU)"),
                                isOn: $animatedBackground).toggleStyle(.switch)
-                        Toggle(T("Kompyuter yoqilganda Max Clean'ni ishga tushirish", "Open Max Clean at login",
+                        Toggle(T("Kompyuter yoqilganda Max Cleanʼni işga tuşiriş", "Open Max Clean at login",
                                  "Запускать Max Clean при входе"),
                                isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                             .toggleStyle(.switch)
                         if let e = model.loginError { Text(e).font(.system(size: 12.5)).foregroundColor(Theme.orange) }
-                        Toggle(T("Fondagi og'ir jarayonlar haqida ogohlantirish (3 daqiqadan ortiq)",
+                        Toggle(T("Fondagi oğir jarayonlar haqida ogohlantiriş (3 daqiqadan ortiq)",
                                  "Alert me about background apps hogging the CPU (3+ minutes)",
                                  "Предупреждать о фоновых процессах, нагружающих CPU (дольше 3 минут)"),
                                isOn: $smart.cpuAlerts).toggleStyle(.switch)
-                        Toggle(T("Menyu panelida RAM foizini ko'rsatish", "Show RAM % in the menu bar", "Показывать % RAM в строке меню"),
+                        Toggle(T("Menyu panelida RAM foizini körsatiş", "Show RAM % in the menu bar", "Показывать % RAM в строке меню"),
                                isOn: $menuBarPercent).toggleStyle(.switch)
                             .onChange(of: menuBarPercent) { _ in AppModels.shared.statusTextChanged?() }
                         HStack {
-                            Text(T("Aqlli tozalash siz qoldirgan elementlarni eslab qoladi.",
+                            Text(T("Aqlli tozalaş siz qoldirgan elementlarni eslab qoladi.",
                                    "Smart Clean remembers the items you chose to keep.",
                                    "Умная очистка запоминает элементы, которые вы оставили.")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                             Spacer()
-                            Button(T("Eslab qolinganlarni tozalash", "Forget kept items", "Сбросить исключения")) { JunkModel.resetKeep() }
+                            Button(T("Eslab qolinganlarni tozalaş", "Forget kept items", "Сбросить исключения")) { JunkModel.resetKeep() }
                                 .buttonStyle(GhostButtonStyle())
                         }
                         if let a = smart.lastAuto {
-                            Text(T("Oxirgi avtomatik tozalash: \(a)", "Last auto-clean: \(a)", "Последняя автоочистка: \(a)"))
+                            Text(T("Oxirgi avtomatik tozalaş: \(a)", "Last auto-clean: \(a)", "Последняя автоочистка: \(a)"))
                                 .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                         }
                     }
                 }
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        Toggle(T("Keshlarni darhol butunlay o'chirish (Savatga emas)", "Delete caches permanently (skip the Trash)",
+                        Toggle(T("Keşlarni darhol butunlay öçiriş (Savatga emas)", "Delete caches permanently (skip the Trash)",
                                  "Удалять кэш сразу (минуя Корзину)"), isOn: $junkPermanent)
                             .toggleStyle(.switch)
-                        Text(T("Katta fayllar, dublikatlar va ilovalar har doim Savatga yuboriladi — qaytarib olish mumkin.",
+                        Text(T("Katta fayllar, dublikatlar va ilovalar har doim Savatga yuboriladi — qaytarib oliş mumkin.",
                                "Large files, duplicates and apps always go to the Trash, so you can restore them.",
                                "Большие файлы, дубликаты и приложения всегда идут в Корзину — их можно вернуть."))
                             .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
@@ -659,23 +659,23 @@ struct SettingsView: View {
                 }
                 Card {
                     HStack {
-                        Text(T("To'liq disk ruxsati", "Full Disk Access", "Полный доступ к диску")).font(.system(size: 15.5, weight: .semibold))
+                        Text(T("Töliq disk ruxsati", "Full Disk Access", "Полный доступ к диску")).font(.system(size: 15.5, weight: .semibold))
                         Spacer()
                         Text(Permissions.hasFullDiskAccess ? T("Berilgan ✓", "Granted ✓", "Есть ✓") : T("Berilmagan", "Not granted", "Нет"))
                             .foregroundColor(Permissions.hasFullDiskAccess ? Theme.green : Theme.orange)
-                        Button(T("Ochish", "Open", "Открыть")) { Permissions.openFullDiskAccess() }.buttonStyle(GhostButtonStyle())
+                        Button(T("Oçiş", "Open", "Открыть")) { Permissions.openFullDiskAccess() }.buttonStyle(GhostButtonStyle())
                     }
                 }
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text(T("Oq ro'yxat — hech qachon tegilmaydi", "Ignore list — never touched", "Исключения — никогда не трогать"))
+                            Text(T("Oq röyxat — heç qaçon tegilmaydi", "Ignore list — never touched", "Исключения — никогда не трогать"))
                                 .font(.system(size: 15.5, weight: .semibold))
                             Spacer()
-                            Button(T("Papka qo'shish", "Add folder", "Добавить папку")) { model.add() }.buttonStyle(GhostButtonStyle())
+                            Button(T("Papka qöşiş", "Add folder", "Добавить папку")) { model.add() }.buttonStyle(GhostButtonStyle())
                         }
                         if model.whitelist.isEmpty {
-                            Text(T("Bo'sh", "Empty", "Пусто")).foregroundStyle(Theme.muted)
+                            Text(T("Böş", "Empty", "Пусто")).foregroundStyle(Theme.muted)
                         }
                         ForEach(model.whitelist, id: \.self) { p in
                             HStack {
@@ -693,7 +693,7 @@ struct SettingsView: View {
                         HStack {
                             Text(T("Tarix", "History", "История")).font(.system(size: 15.5, weight: .semibold))
                             if undoCount > 0 {
-                                Button(T("Oxirgisini qaytarish (\(undoCount))", "Undo last (\(undoCount))", "Вернуть последнее (\(undoCount))")) {
+                                Button(T("Oxirgisini qaytariş (\(undoCount))", "Undo last (\(undoCount))", "Вернуть последнее (\(undoCount))")) {
                                     let n = UndoStore.restore()
                                     undoCount = UndoStore.count
                                     undoMessage = T("\(n) ta element joyiga qaytarildi", "\(n) items restored", "Восстановлено: \(n)")
@@ -703,11 +703,11 @@ struct SettingsView: View {
                             }
                             if let u = undoMessage { Text(u).font(.system(size: 12.5)).foregroundColor(Theme.green) }
                             Spacer()
-                            Button(T("Yangilash", "Refresh", "Обновить")) { model.reloadLog() }.buttonStyle(GhostButtonStyle())
-                            Button(T("Tozalash", "Clear", "Очистить")) { History.clear(); model.reloadLog() }.buttonStyle(GhostButtonStyle())
+                            Button(T("Yangilaş", "Refresh", "Обновить")) { model.reloadLog() }.buttonStyle(GhostButtonStyle())
+                            Button(T("Tozalaş", "Clear", "Очистить")) { History.clear(); model.reloadLog() }.buttonStyle(GhostButtonStyle())
                         }
                         ScrollView {
-                            Text(model.log.isEmpty ? T("Hali hech narsa o'chirilmagan", "Nothing removed yet", "Пока ничего не удалено") : model.log)
+                            Text(model.log.isEmpty ? T("Hali heç narsa öçirilmagan", "Nothing removed yet", "Пока ничего не удалено") : model.log)
                                 .font(.system(size: 11, design: .monospaced))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .textSelection(.enabled)
@@ -741,7 +741,7 @@ struct StorageCard: View {
         let segs: [(String, Int64, Color)] = [
             (T("Band", "Used", "Занято"), used, Theme.accent),
             (T("Snapshotlar", "Snapshots", "Снимки"), purge, Color(red: 0.39, green: 0.40, blue: 0.95)),
-            (T("Tozalasa bo'ladi", "Cleanable", "Можно очистить"), junkPart, Theme.orange),
+            (T("Tozalasa böladi", "Cleanable", "Можно очистить"), junkPart, Theme.orange),
         ].filter { $0.1 > 0 }
         Card(padding: 22) {
             VStack(alignment: .leading, spacing: 14) {
@@ -749,7 +749,7 @@ struct StorageCard: View {
                     Text("MACINTOSH HD").font(.system(size: 12, weight: .semibold)).tracking(0.4).foregroundStyle(Theme.muted)
                     Spacer()
                     Text(Format.bytes(free)).font(.system(size: 26, weight: .bold)).tracking(-0.5).numericTransition()
-                    Text(T("bo'sh / \(Format.bytes(total))", "free of \(Format.bytes(total))", "свободно из \(Format.bytes(total))"))
+                    Text(T("böş / \(Format.bytes(total))", "free of \(Format.bytes(total))", "свободно из \(Format.bytes(total))"))
                         .font(.system(size: 13)).foregroundStyle(Theme.muted)
                 }
                 GeometryReader { g in
@@ -765,7 +765,7 @@ struct StorageCard: View {
                 .animation(.easeInOut(duration: 0.5), value: free)
                 HStack(spacing: 18) {
                     ForEach(Array(segs.enumerated()), id: \.offset) { _, s in legend(s.0, s.1, s.2) }
-                    legend(T("Bo'sh", "Free", "Свободно"), free, Color.white.opacity(0.25))
+                    legend(T("Böş", "Free", "Свободно"), free, Color.white.opacity(0.25))
                     Spacer()
                 }
             }
@@ -840,26 +840,26 @@ struct HeroSection: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
                         chip(Theme.green, T("RAM \(Int(memory.mem.fraction * 100))%", "RAM \(Int(memory.mem.fraction * 100))%", "RAM \(Int(memory.mem.fraction * 100))%"))
-                        chip(Theme.orchid, T("\(Format.bytes(memory.diskFree)) bo'sh", "\(Format.bytes(memory.diskFree)) free", "\(Format.bytes(memory.diskFree)) свободно"))
+                        chip(Theme.orchid, T("\(Format.bytes(memory.diskFree)) böş", "\(Format.bytes(memory.diskFree)) free", "\(Format.bytes(memory.diskFree)) свободно"))
                         if junk.scannedOnce && junk.total > 0 {
                             chip(Theme.orange, T("\(Format.bytes(junk.total)) keraksiz", "\(Format.bytes(junk.total)) junk", "\(Format.bytes(junk.total)) мусора"))
                         }
                     }
                     .padding(.bottom, 22)
-                    Text(T("Aqlli tekshiruv", "Smart Scan", "Умная проверка"))
+                    Text(T("Aqlli tekşiruv", "Smart Scan", "Умная проверка"))
                         .font(.system(size: 48, weight: .light)).tracking(-0.6)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(T("Mac'ni bir bosishda tozalaydi, tezlashtiradi va himoya qiladi.",
+                    Text(T("Macʼni bir bosişda tozalaydi, tezlaştiradi va himoya qiladi.",
                            "Cleans, speeds up and protects your Mac in one click.",
                            "Чистит, ускоряет и защищает Mac одним нажатием."))
                         .font(.system(size: 17)).foregroundStyle(Theme.muted).lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 12)
                     VStack(alignment: .leading, spacing: 18) {
-                        feature("trash", T("Keraksiz fayllar", "Junk files", "Мусор"), T("Kesh, loglar, Savat", "Caches, logs, Trash", "Кэш, логи, Корзина"))
-                        feature("bolt.fill", T("Tezlikni oshirish", "Speed up", "Ускорение"), T("RAM va fon jarayonlari", "RAM and background processes", "RAM и фоновые процессы"))
-                        feature("checkmark.shield.fill", T("Xavfsizlik tekshiruvi", "Security check", "Проверка безопасности"),
-                                T("Shubhali agentlar", "Suspicious agents", "Подозрительные агенты"))
+                        feature("trash", T("Keraksiz fayllar", "Junk files", "Мусор"), T("Keş, loglar, Savat", "Caches, logs, Trash", "Кэш, логи, Корзина"))
+                        feature("bolt.fill", T("Tezlikni oşiriş", "Speed up", "Ускорение"), T("RAM va fon jarayonlari", "RAM and background processes", "RAM и фоновые процессы"))
+                        feature("checkmark.shield.fill", T("Xavfsizlik tekşiruvi", "Security check", "Проверка безопасности"),
+                                T("Şubhali agentlar", "Suspicious agents", "Подозрительные агенты"))
                     }
                     .padding(.top, 30)
                 }
@@ -870,13 +870,13 @@ struct HeroSection: View {
             HStack(alignment: .center) {
                     diskCard
                     Spacer(minLength: 16)
-                    BigScanButton(title: T("Tekshirish", "Scan", "Проверить"), busy: false, action: scan)
+                    BigScanButton(title: T("Tekşiriş", "Scan", "Проверить"), busy: false, action: scan)
                     Spacer(minLength: 16)
                     VStack(alignment: .trailing, spacing: 3) {
                         if let lastAuto {
-                            Text(T("Oxirgi avto-tozalash: \(lastAuto)", "Last auto-clean: \(lastAuto)", "Последняя автоочистка: \(lastAuto)"))
+                            Text(T("Oxirgi avto-tozalaş: \(lastAuto)", "Last auto-clean: \(lastAuto)", "Последняя автоочистка: \(lastAuto)"))
                         }
-                        Text(T("Hech narsa so'ramasdan o'chirilmaydi", "Nothing is removed without asking", "Ничего не удаляется без спроса"))
+                        Text(T("Heç narsa söramasdan öçirilmaydi", "Nothing is removed without asking", "Ничего не удаляется без спроса"))
                     }
                     .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
                     .frame(width: 220, alignment: .trailing)
@@ -890,7 +890,7 @@ struct HeroSection: View {
             HStack {
                 Text("Macintosh HD").font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Text(T("\(Format.bytes(memory.diskFree)) bo'sh", "\(Format.bytes(memory.diskFree)) free", "\(Format.bytes(memory.diskFree)) свободно"))
+                Text(T("\(Format.bytes(memory.diskFree)) böş", "\(Format.bytes(memory.diskFree)) free", "\(Format.bytes(memory.diskFree)) свободно"))
                     .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
             }
             GeometryReader { g in

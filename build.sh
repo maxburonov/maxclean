@@ -6,7 +6,7 @@ set -e
 setopt pipefail
 cd "$(dirname "$0")"
 
-VERSION="${1:-0.3.7}"
+VERSION="${1:-0.3.8}"
 BUILD="$(date +%Y%m%d%H%M)"
 APP="build/Max Clean.app"
 

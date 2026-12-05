@@ -2,6 +2,14 @@
 // Kalit birinchi faollashtirilgan Mac'ga bog'lanadi; javobda Ed25519 bilan imzolangan litsenziya qaytadi.
 // Maxfiy kalit faqat shu serverning KV omborida turadi.
 
+import ADMIN_PAGE from "./admin.html";
+import { ICON_180, ICON_192, ICON_512 } from "./icons.js";
+import { vapidKeys, notifyAll, subKey } from "./push.js";
+
+// Sahifa bitta faylda yoziladi; skript CSP uchun alohida /admin.js sifatida beriladi
+const ADMIN_JS = ADMIN_PAGE.split("<script>")[1].split("</script>")[0];
+const ADMIN_HTML = ADMIN_PAGE.replace(/<script>[\s\S]*<\/script>/, '<script src="/admin.js"></script>');
+
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const enc = new TextEncoder();
 const PRODUCTS = {
@@ -15,7 +23,8 @@ const DOWNLOAD = {
 
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
-const clean = (s, n) => String(s || "").replace(/[<>"'&]/g, "").slice(0, n);
+// Ekranga chiqarishda doim escape qilinadi; bu yerda faqat HTML belgilarini olib tashlaymiz (o' va g' qoladi)
+const clean = (s, n) => String(s || "").replace(/[<>&\u0000-\u001f]/g, "").slice(0, n);
 const now = () => Date.now();
 
 function json(obj, status = 200) {
@@ -64,9 +73,11 @@ async function signLicense(env, payload) {
 
 // Faoliyat jurnali (oxirgi 300 ta voqea)
 async function log(env, type, key, extra = {}) {
-  const list = (await env.DB.get("log", "json")) || [];
-  list.unshift({ at: now(), type, key, ...extra });
-  await env.DB.put("log", JSON.stringify(list.slice(0, 300)));
+  try {
+    const list = (await env.DB.get("log", "json")) || [];
+    list.unshift({ at: now(), type, key, ...extra });
+    await env.DB.put("log", JSON.stringify(list.slice(0, 300)));
+  } catch (e) { /* jurnal yozilmasa ham asosiy amal davom etadi */ }
 }
 
 // ---------- Admin xavfsizligi: parol + 2FA (TOTP) + sessiya + urinishlar cheklovi ----------
@@ -116,12 +127,15 @@ async function tooMany(env, ip) {
   const a = Number(await env.DB.get(`rl:${ip}`)) || 0;
   return a >= 5;
 }
-async function failed(env, ip) {
-  await env.DB.put(`rl:${ip}`, String((Number(await env.DB.get(`rl:${ip}`)) || 0) + 1), { expirationTtl: 900 });
+async function failed(env, ip, ctx) {
+  const n = (Number(await env.DB.get(`rl:${ip}`)) || 0) + 1;
+  await env.DB.put(`rl:${ip}`, String(n), { expirationTtl: 900 });
+  if (n === 5 && ctx) ctx.waitUntil(notifyAll(env.DB, "⚠️ Kiriş bloklandi", `${ip} manzilidan 5 marta notöğri uriniş`));
 }
-async function newSession(env, ip) {
+async function newSession(env, ip, remember, ua) {
   const tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
-  await env.DB.put(`sess:${tok}`, JSON.stringify({ ip, at: now() }), { expirationTtl: 12 * 3600 });
+  const ttl = remember ? 30 * 86400 : 12 * 3600;
+  await env.DB.put(`sess:${tok}`, JSON.stringify({ ip, at: now(), until: now() + ttl * 1000, ua: clean(ua, 120) }), { expirationTtl: ttl });
   await env.DB.delete(`rl:${ip}`);
   return tok;
 }
@@ -158,7 +172,7 @@ async function createKey(env, { product, max, note, days }) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
 
@@ -184,12 +198,16 @@ export default {
       let m = rec.machines.find((x) => x.id === machine);
       if (!m) {
         if (rec.machines.length >= (rec.max || 1)) {
+          if (await env.DB.get(`rj:${k}`)) return json({ error: "used" }, 403);
+          await env.DB.put(`rj:${k}`, "1", { expirationTtl: 600 });
           await log(env, "rejected", k, { host: clean(host, 60) });
+          ctx.waitUntil(notifyAll(env.DB, "⚠️ Kalit boşqa Macʼda sinab körildi", `${k} · «${clean(host, 60) || "Mac"}» rad etildi`));
           return json({ error: "used" }, 403);
         }
         m = { id: machine, host: clean(host, 60), at: now(), seen: now() };
         rec.machines.push(m);
         await log(env, "activated", k, { host: m.host, product });
+        ctx.waitUntil(notifyAll(env.DB, "Kalit faollaştirildi ✓", `${PRODUCTS[product] || product} · ${rec.note || k} — «${m.host || "Mac"}»`));
       } else {
         m.seen = now();
       }
@@ -215,7 +233,25 @@ export default {
     if (p === "/" || p === "/admin") {
       return new Response(ADMIN_HTML, { headers: {
         "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex", "referrer-policy": "no-referrer",
-        "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'" } });
+        "x-frame-options": "DENY", "cache-control": "no-store",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" } });
+    }
+    if (p === "/admin.js") {
+      return new Response(ADMIN_JS, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+    }
+    if (p === "/manifest.webmanifest") {
+      return new Response(JSON.stringify({
+        name: "Max kalitlar", short_name: "Kalitlar", start_url: "/", scope: "/", display: "standalone",
+        background_color: "#050506", theme_color: "#050506",
+        icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }],
+      }), { headers: { "content-type": "application/manifest+json" } });
+    }
+    const ICONS = { "/icon-192.png": ICON_192, "/icon-512.png": ICON_512, "/apple-touch-icon.png": ICON_180 };
+    if (ICONS[p]) {
+      return new Response(Uint8Array.from(atob(ICONS[p]), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+    }
+    if (p === "/sw.js") {
+      return new Response(SW_JS, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
     }
     if (!p.startsWith("/admin/api/")) return json({ error: "not-found" }, 404);
     const a = p.slice("/admin/api/".length);
@@ -225,13 +261,13 @@ export default {
     // GitHub Actions uchun: faqat ochiq kalitni qaytaradi (hech narsa o'zgartirmaydi)
     if (a === "setup" && !/^[0-9a-f]{64}$/.test(bearer(req))) {
       if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
-      if (!passOK(env, bearer(req))) { await failed(env, ip); return json({ error: "unauthorized" }, 401); }
+      if (!passOK(env, bearer(req))) { await failed(env, ip, ctx); return json({ error: "unauthorized" }, 401); }
       return json({ publicKey: await setup(env) });
     }
 
     if (a === "login" && req.method === "POST") {
       if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
-      if (!passOK(env, body.password)) { await failed(env, ip); await log(env, "login-fail", "admin", { host: ip }); return json({ error: "bad" }, 401); }
+      if (!passOK(env, body.password)) { await failed(env, ip, ctx); await log(env, "login-fail", "admin", { host: ip }); return json({ error: "bad" }, 401); }
       const t = await env.DB.get("cfg:totp", "json");
       if (!t) {
         // 2FA hali yoqilmagan — yangi maxfiy kalit beramiz, tasdiqlangandan keyin kuchga kiradi
@@ -240,29 +276,65 @@ export default {
         const uri = `otpauth://totp/Max%20kalitlar:admin?secret=${pend}&issuer=Max%20kalitlar&algorithm=SHA1&digits=6&period=30`;
         return json({ setup2fa: true, secret: pend, uri });
       }
+      if (!/^\d{6}$/.test(String(body.code || "").replace(/\s/g, ""))) return json({ error: "code-needed" }, 401);
       const c = await totpCheck(t.secret, body.code, t.last);
-      if (c < 0) { await failed(env, ip); await log(env, "login-fail", "admin (kod)", { host: ip }); return json({ error: "code" }, 401); }
+      if (c < 0) { await failed(env, ip, ctx); await log(env, "login-fail", "admin (kod)", { host: ip }); return json({ error: "code" }, 401); }
       t.last = c; await env.DB.put("cfg:totp", JSON.stringify(t));
       await log(env, "login", "admin", { host: ip });
-      return json({ session: await newSession(env, ip) });
+      ctx.waitUntil(notifyAll(env.DB, "Admin kirdi", `${ip} · ${clean(req.headers.get("user-agent"), 60)}`));
+      return json({ session: await newSession(env, ip, !!body.remember, req.headers.get("user-agent")) });
     }
 
     if (a === "2fa-enable" && req.method === "POST") {
       if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
-      if (!passOK(env, body.password)) { await failed(env, ip); return json({ error: "bad" }, 401); }
+      if (!passOK(env, body.password)) { await failed(env, ip, ctx); return json({ error: "bad" }, 401); }
       if (await env.DB.get("cfg:totp")) return json({ error: "already" }, 409);
       const pend = await env.DB.get("cfg:totp_pending");
-      const c = pend ? await totpCheck(pend, body.code, 0) : -1;
-      if (c < 0) { await failed(env, ip); return json({ error: "code" }, 401); }
+      if (!pend) return json({ error: "setup-expired" }, 410);
+      const c = await totpCheck(pend, body.code, 0);
+      if (c < 0) { await failed(env, ip, ctx); return json({ error: "code" }, 401); }
       await env.DB.put("cfg:totp", JSON.stringify({ secret: pend, last: c, at: now() }));
       await env.DB.delete("cfg:totp_pending");
       await log(env, "2fa-on", "admin", { host: ip });
-      return json({ session: await newSession(env, ip) });
+      return json({ session: await newSession(env, ip, !!body.remember, req.headers.get("user-agent")) });
     }
 
     if (!(await sessionOK(req, env))) return json({ error: "unauthorized" }, 401);
 
     if (a === "logout") { await env.DB.delete(`sess:${bearer(req)}`); return json({ ok: true }); }
+    if (a === "security") {
+      const l = await env.DB.list({ prefix: "sess:" });
+      const cur = await env.DB.get(`sess:${bearer(req)}`, "json");
+      const t = await env.DB.get("cfg:totp", "json");
+      return json({ sessions: l.keys.length, until: cur && cur.until || 0, twofaSince: t && t.at || 0,
+                    push: (await env.DB.list({ prefix: "push:" })).keys.length });
+    }
+    if (a === "logout-others" && req.method === "POST") {
+      const mine = `sess:${bearer(req)}`;
+      let cursor, n = 0;
+      do {
+        const l = await env.DB.list({ prefix: "sess:", cursor });
+        for (const it of l.keys) if (it.name !== mine) { await env.DB.delete(it.name); n++; }
+        cursor = l.list_complete ? null : l.cursor;
+      } while (cursor);
+      await log(env, "logout-others", "admin", { host: ip });
+      return json({ ok: true, closed: n });
+    }
+    if (a === "push-key") return json({ key: (await vapidKeys(env.DB)).pub });
+    if (a === "push-sub" && req.method === "POST") {
+      const sub = body.sub || {};
+      if (!/^https:\/\/[^\s]{10,500}$/.test(String(sub.endpoint || "")) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json({ error: "bad" }, 400);
+      await env.DB.put(await subKey(sub.endpoint), JSON.stringify({ endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh).slice(0, 200), auth: String(sub.keys.auth).slice(0, 100) }, at: now() }));
+      return json({ ok: true });
+    }
+    if (a === "push-unsub" && req.method === "POST") {
+      if (body.endpoint) await env.DB.delete(await subKey(String(body.endpoint)));
+      return json({ ok: true });
+    }
+    if (a === "push-test" && req.method === "POST") {
+      await notifyAll(env.DB, "Max kalitlar", "Bildirişnomalar işlayapti ✓");
+      return json({ ok: true });
+    }
     if (a === "setup") return json({ publicKey: await setup(env) });
     if (a === "keys" && req.method === "GET") return json({ keys: await allKeys(env) });
     if (a === "log") return json({ log: (await env.DB.get("log", "json")) || [] });
@@ -303,119 +375,21 @@ export default {
   },
 };
 
-const ADMIN_HTML = `<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#0a0a0c"><title>Max kalitlar</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;color:#fff;min-height:100vh;
-background:radial-gradient(900px 500px at 85% -10%,rgba(255,255,255,.06),transparent 60%),linear-gradient(180deg,#0e0e11,#08080a);background-attachment:fixed}
-main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
-h1{font-weight:300;font-size:36px;margin:0;letter-spacing:-.5px}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}.top .sp{flex:1}
-.g{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:.5px solid rgba(255,255,255,.10);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
-input,select{background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:11px 12px;font-size:14.5px;width:100%;font-family:inherit}
-input::placeholder{color:rgba(255,255,255,.4)}input:focus,select:focus{outline:none;border-color:rgba(255,255,255,.4)}select option{color:#000}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
-button{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:14.5px;color:#0a0a0c;background:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap;font-family:inherit}
-.b2{color:#fff;background:rgba(255,255,255,.08);border:.5px solid rgba(255,255,255,.16);box-shadow:none;padding:7px 12px;font-size:12.5px;font-weight:500}
-.b2:hover{background:rgba(255,255,255,.15)}.red{color:#ff8a9b}
-.k{font:600 16px ui-monospace,Menlo,monospace;letter-spacing:.8px;cursor:pointer;color:#fff}.m{color:rgba(255,255,255,.62);font-size:13px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.st{padding:14px 16px}.st b{display:block;font-size:28px;font-weight:300}.st span{font-size:12.5px;color:rgba(255,255,255,.6)}
-.it{padding:14px 4px;border-top:.5px solid rgba(255,255,255,.08)}.it:first-child{border:0}
-.ih{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ih .sp{flex:1;min-width:10px}
-.tag{font-size:11.5px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08);white-space:nowrap}
-.t-ok{background:rgba(48,209,88,.16);color:#7ee2a0}.t-no{background:rgba(255,69,58,.18);color:#ff9a92}.t-wait{background:rgba(255,214,10,.14);color:#ffe27a}
-.mac{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);font-size:13px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tab{padding:7px 13px;border-radius:99px;font-size:13px;background:rgba(255,255,255,.06);cursor:pointer;border:.5px solid rgba(255,255,255,.14)}
-.tab.on{background:#fff;color:#0a0a0c;font-weight:600}
-.new{display:none;margin-top:14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.3)}
-.lg{font-size:13px;padding:8px 0;border-top:.5px solid rgba(255,255,255,.07);display:flex;gap:10px}.lg:first-child{border:0}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#0a0a0c;padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
-.toast.on{opacity:1}
-@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
-</style></head><body><main>
-<div class="top"><h1>Max kalitlar</h1><div class="sp"></div><button class="b2" id="out" style="display:none" onclick="logout()">Chiqish</button></div>
-<div class="g" id="login"><div class="row"><input id="tok" type="password" placeholder="Admin paroli" autocomplete="current-password" onkeydown="if(event.key=='Enter')save()"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="2FA kodi (6 raqam)" style="max-width:200px" onkeydown="if(event.key=='Enter')save()"><button onclick="save()">Kirish</button></div>
-<div id="tfa" style="display:none;margin-top:16px;line-height:1.6">
-<b>Ikki bosqichli himoyani yoqing</b><br>
-<span class="m">1) Telefondagi Google Authenticator / Authy'da yoki Mac'dagi «Parollar» ilovasida yangi kod qo'shing va shu kalitni kiriting:</span><br>
-<span class="k" id="tsec" style="font-size:18px;letter-spacing:2px" onclick="copy(this.dataset.s,'Kalit nusxalandi')"></span>
-<a id="turi" class="b2" style="margin-left:10px;text-decoration:none;display:inline-block">Mac «Parollar»ga qo'shish</a><br>
-<span class="m">2) Ilova ko'rsatgan 6 xonali kodni yuqoridagi «2FA kodi» maydoniga yozib, «Kirish»ni bosing.</span></div>
-<div id="lerr" style="color:#ff6b6b;margin-top:10px;display:none"></div></div>
-<div id="app" style="display:none">
- <div class="stats" id="stats"></div>
- <div class="g"><div class="row">
-  <select id="prod"></select>
-  <select id="max"><option value="1">1 ta Mac</option><option value="2">2 ta Mac</option><option value="3">3 ta Mac</option><option value="5">5 ta Mac</option></select>
-  <select id="days"><option value="0">Muddatsiz</option><option value="7">7 kun (sinov)</option><option value="30">30 kun</option><option value="90">3 oy</option><option value="365">1 yil</option></select>
- </div><div class="row" style="margin-top:10px">
-  <input id="note" placeholder="Kimga (masalan: Aziz aka)" style="flex:3">
-  <select id="count" style="flex:1"><option value="1">1 ta kalit</option><option value="5">5 ta</option><option value="10">10 ta</option></select>
-  <button onclick="create()" style="flex:0">Kalit yaratish</button>
- </div>
- <div class="new" id="new"><div class="m">Yangi kalit — bosib nusxalang yoki yuboring:</div><div id="newk" style="margin-top:8px"></div></div></div>
- <div class="g">
-  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Qidirish: kalit, ism yoki Mac nomi" oninput="render()" style="flex:3">
-  <select id="fp" onchange="render()" style="flex:1"><option value="">Barcha dasturlar</option></select></div>
-  <div class="tabs" id="tabs"></div>
-  <div id="list" class="m">Yuklanmoqda…</div>
-  <div style="margin-top:12px;display:flex;gap:8px"><button class="b2" onclick="csv()">CSV yuklab olish</button><button class="b2" onclick="load()">Yangilash</button></div>
- </div>
- <div class="g"><div style="font-weight:600;margin-bottom:6px">Faoliyat</div><div id="log" class="m"></div></div>
-</div>
-<div class="toast" id="toast"></div>
-</main><script>
-const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-let KEYS=[],PROD={},DL={},TAB="all";
-try{localStorage.removeItem("t")}catch(e){}
-const H=()=>({authorization:"Bearer "+sessionStorage.t,"content-type":"application/json"});
-function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1600)}
-let SETUP=false;
-function lerrShow(t){lerr.textContent=t;lerr.style.display="block"}
-async function save(){const pw=tok.value.trim(),c=code.value.replace(/\\D/g,"");if(!pw)return;
- if((SETUP||tfa.dataset.n)&&c.length!=6){lerrShow("6 xonali kodni kiriting");return}
- const r=await fetch("/admin/api/"+(SETUP?"2fa-enable":"login"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw,code:c})});
- const j=await r.json().catch(()=>({}));
- if(j.session){sessionStorage.t=j.session;tok.value="";code.value="";init();return}
- if(j.setup2fa){SETUP=true;tsec.textContent=j.secret.replace(/(.{4})/g,"$1 ").trim();tsec.dataset.s=j.secret;turi.href=j.uri;tfa.style.display="block";lerr.style.display="none";code.focus();return}
- if(j.error=="code")tfa.dataset.n="1";code.value="";
- lerrShow({bad:"Parol noto'g'ri.",code:"2FA kodi noto'g'ri yoki eskirgan. Ilovadagi yangi kodni kiriting.",locked:"Juda ko'p noto'g'ri urinish. 15 daqiqadan keyin qayta urinib ko'ring.",already:"2FA allaqachon yoqilgan. Sahifani yangilang."}[j.error]||"Kirib bo'lmadi.")}
-async function logout(){try{await fetch("/admin/api/logout",{method:"POST",headers:H()})}catch(e){}sessionStorage.removeItem("t");location.reload()}
-async function api(p,b){const r=await fetch("/admin/api/"+p,{method:b?"POST":"GET",headers:H(),body:b?JSON.stringify(b):undefined});if(r.status==401){sessionStorage.removeItem("t");login.style.display="";app.style.display="none";out.style.display="none";lerrShow("Sessiya tugadi, qayta kiring.");throw new Error("401")}return r.json()}
-async function init(){if(!sessionStorage.t)return;
- try{await api("setup",{})}catch(e){return}
- lerr.style.display="none";login.style.display="none";app.style.display="block";out.style.display="";const pr=await api("products");PROD=pr.products;DL=pr.download||{};
- prod.innerHTML=Object.entries(PROD).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join("");
- fp.innerHTML='<option value="">Barcha dasturlar</option>'+prod.innerHTML;load()}
-function status(x){if(x.revoked)return["no","Bekor"];if(x.expires&&Date.now()>x.expires)return["no","Muddati o'tgan"];if(!x.machines.length)return["wait","Ishlatilmagan"];return["ok","Faol"]}
-const d=t=>t?new Date(t).toLocaleDateString("uz-UZ",{day:"2-digit",month:"2-digit",year:"numeric"}):"—";
-const ago=t=>{if(!t)return"—";const s=(Date.now()-t)/1000;if(s<3600)return Math.max(1,Math.round(s/60))+" daq oldin";if(s<86400)return Math.round(s/3600)+" soat oldin";return Math.round(s/86400)+" kun oldin"};
-function msg(x){return (DL[x.product]?DL[x.product]+"\\n":"")+(PROD[x.product]||x.product)+" kalitingiz: "+x.key}
-function tgText(x){return (PROD[x.product]||x.product)+" kalitingiz: "+x.key}
-function copy(t,m){navigator.clipboard.writeText(t).then(()=>toast(m||"Nusxalandi"))}
-function share(k){const x=KEYS.find(y=>y.key==k);window.open("https://t.me/share/url?url="+encodeURIComponent(DL[x.product]||"")+"&text="+encodeURIComponent(tgText(x)),"_blank")}
-async function create(){const j=await api("keys",{product:prod.value,max:max.value,note:note.value,days:days.value,count:count.value});
- if(j.keys){document.getElementById("new").style.display="block";
- newk.innerHTML=j.keys.map(x=>'<div class="ih" style="margin:6px 0"><span class="k" onclick="copy(\\''+x.key+'\\')">'+x.key+'</span><div class="sp"></div><button class="b2" onclick="copy(msg(KEYS.find(y=>y.key==\\''+x.key+'\\')),\\'Xabar nusxalandi\\')">Xabar bilan nusxalash</button><button class="b2" onclick="share(\\''+x.key+'\\')">Telegram</button></div>').join("");
- if(j.keys.length==1)copy(j.keys[0].key,"Kalit nusxalandi");note.value="";await load()}}
-async function act(a,k,extra){const map={revoke:k+" bekor qilinsinmi?",reset:"Barcha Mac'lar bo'shatilsinmi? Ular litsenziyani yo'qotadi.",delete:k+" butunlay o'chirilsinmi?"};
- if(map[a]&&!confirm(map[a]))return;await api(a,Object.assign({key:k},extra||{}));toast("Bajarildi");load()}
-function editKey(k){const x=KEYS.find(y=>y.key==k);const n=prompt("Kimga:",x.note||"");if(n===null)return;const m=prompt("Nechta Mac (1–10):",x.max);if(m===null)return;
- const dd=prompt("Muddat necha kun (0 = muddatsiz, bugundan boshlab):",x.expires?Math.max(0,Math.ceil((x.expires-Date.now())/86400000)):0);if(dd===null)return;act("update",k,{note:n,max:m,days:dd})}
-async function load(){const j=await api("keys");KEYS=j.keys||[];stats();render();const l=await api("log");
- const names={login:"admin kirdi","login-fail":"⚠️ admin kirishda xato","2fa-on":"2FA yoqildi",activated:"faollashtirildi",rejected:"rad etildi (boshqa Mac)",created:"yaratildi",revoke:"bekor qilindi",restore:"tiklandi",reset:"Mac'lar bo'shatildi",unbind:"Mac olib tashlandi",update:"o'zgartirildi",deleted:"o'chirildi"};
- document.getElementById("log").innerHTML=(l.log||[]).slice(0,25).map(e=>'<div class="lg"><span style="min-width:110px">'+ago(e.at)+'</span><span>'+esc(e.key)+' — '+esc(names[e.type]||e.type)+(e.host?' · '+esc(e.host):'')+'</span></div>').join("")||"Hali faoliyat yo'q"}
-function stats(){const c={all:KEYS.length,ok:0,wait:0,no:0};KEYS.forEach(x=>c[status(x)[0]]++);
- document.getElementById("stats").innerHTML=[["Jami kalit",c.all],["Faol",c.ok],["Ishlatilmagan",c.wait],["Bekor / muddati o'tgan",c.no]].map(s=>'<div class="g st"><b>'+s[1]+'</b><span>'+s[0]+'</span></div>').join("");
- tabs.innerHTML=[["all","Hammasi"],["ok","Faol"],["wait","Ishlatilmagan"],["no","Bekor"]].map(t=>'<span class="tab '+(TAB==t[0]?"on":"")+'" onclick="TAB=\\''+t[0]+'\\';stats();render()">'+t[1]+' · '+c[t[0]]+'</span>').join("")}
-function render(){const q=document.getElementById("q").value.toLowerCase();const f=fp.value;
- const rows=KEYS.filter(x=>(!f||x.product==f)&&(TAB=="all"||status(x)[0]==TAB)&&(!q||(x.key+" "+(x.note||"")+" "+x.machines.map(m=>m.host).join(" ")).toLowerCase().includes(q)));
- if(!rows.length){list.innerHTML="Hech narsa topilmadi";return}
- list.innerHTML=rows.map(x=>{const s=status(x);return '<div class="it"><div class="ih"><span class="k" title="Nusxalash" onclick="copy(\\''+x.key+'\\')">'+esc(x.key)+'</span><span class="tag t-'+s[0]+'">'+s[1]+'</span><span class="tag">'+esc(PROD[x.product]||x.product)+'</span><div class="sp"></div>'+
- '<button class="b2" onclick="copy(msg(KEYS.find(y=>y.key==\\''+x.key+'\\')),\\'Xabar nusxalandi\\')">Xabar</button><button class="b2" onclick="share(\\''+x.key+'\\')">Telegram</button><button class="b2" onclick="editKey(\\''+x.key+'\\')">Tahrirlash</button>'+
- (x.revoked?'<button class="b2" onclick="act(\\'restore\\',\\''+x.key+'\\')">Tiklash</button>':'<button class="b2 red" onclick="act(\\'revoke\\',\\''+x.key+'\\')">Bekor</button>')+'<button class="b2 red" onclick="act(\\'delete\\',\\''+x.key+'\\')">O\\'chirish</button></div>'+
- '<div class="m" style="margin-top:6px">'+esc(x.note||"Ism yozilmagan")+' · '+x.machines.length+'/'+x.max+' Mac · yaratilgan '+d(x.created)+(x.expires?' · muddat: '+d(x.expires):' · muddatsiz')+'</div>'+
- x.machines.map(m=>'<div class="mac">💻 <b>'+esc(m.host||"Mac")+'</b><span class="m">faollashgan '+d(m.at)+' · oxirgi aloqa '+ago(m.seen||m.at)+'</span><div style="flex:1"></div><button class="b2" onclick="act(\\'unbind\\',\\''+x.key+'\\',{machine:\\''+m.id+'\\'})">Olib tashlash</button></div>').join("")+'</div>'}).join("")}
-function csv(){const r=[["kalit","dastur","kimga","holat","mac_soni","max","yaratilgan","muddat","maclar"]].concat(KEYS.map(x=>[x.key,PROD[x.product]||x.product,x.note||"",status(x)[1],x.machines.length,x.max,d(x.created),x.expires?d(x.expires):"muddatsiz",x.machines.map(m=>m.host).join("; ")]));
- const b=new Blob([r.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="max-kalitlar.csv";a.click()}
-init()</script></body></html>`;
+// Service worker: bildirishnomalarni ko'rsatadi, bosilganda saytni ochadi
+const SW_JS = `
+self.addEventListener("install", (e) => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", () => {});
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Max kalitlar", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Max kalitlar", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png" }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    for (const c of cs) if ("focus" in c) return c.focus();
+    return self.clients.openWindow("/");
+  }));
+});
+`;
