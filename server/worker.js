@@ -18,7 +18,7 @@ const PRODUCTS = {
 };
 const DOWNLOAD = {
   maxclean: "https://github.com/maxburonov/maxclean/releases/latest/",
-  maxdock: "https://github.com/maxburonov/max-dock/releases/latest",
+  maxdock: "https://github.com/maxburonov/max-dock/releases/latest/",
 };
 
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
