@@ -1,72 +1,81 @@
-# Max Clean 0.1.9
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Max Clean">
+</p>
 
-Apple Silicon (M1–M4) Mac'lar uchun CleanMyMac alternativasi. SwiftUI'da yozilgan, obunasiz, hamma narsa lokal ishlaydi.
+<h1 align="center">Max Clean</h1>
 
-## Yig'ish
+<p align="center">
+  <b>A fast, beautiful Mac cleaner for Apple Silicon.</b><br>
+  Frees up disk space, speeds up your Mac and keeps it healthy, all locally on your Mac.
+</p>
 
-Xcode yoki Command Line Tools o'rnatilgan bo'lishi kerak (`xcode-select --install`).
+<p align="center">
+  <a href="https://github.com/maxburonov/maxclean/releases/latest/"><b>⬇️ Download the latest version</b></a>
+  &nbsp;·&nbsp; macOS 13+ · Apple Silicon (M1–M4)
+  &nbsp;·&nbsp; English · Русский · O'zbekcha
+</p>
 
-```bash
-cd MaxClean
-chmod +x build.sh
-./build.sh          # build/Max Clean.app + build/MaxClean-0.1.2.dmg
-open "build/Max Clean.app"
-```
+<p align="center">
+  <img src="docs/1-aqlli.jpg" width="900" alt="Smart Care">
+</p>
 
-Keyingi versiya uchun: `./build.sh 0.1.3`
+## Features
 
-Birinchi ishga tushirishda: **System Settings → Privacy & Security → Full Disk Access** → `Max Clean`ni qo'shing (Mail, Savat va konteynerlarni tozalash uchun).
-
-### Full Disk Access har build'da so'ralmasligi uchun (bir martalik)
-
-Keychain Access → menyu **Keychain Access → Certificate Assistant → Create a Certificate…** →
-Name: `Max Clean Dev`, Identity Type: *Self Signed Root*, Certificate Type: **Code Signing** → Create.
-Shundan keyin `build.sh` shu sertifikat bilan imzolaydi va ruxsat saqlanib qoladi.
-
-## Imkoniyatlar
-
-| Bo'lim | Nima qiladi |
+| | |
 |---|---|
-| Aqlli yordamchi | Mac holatini tahlil qiladi (disk, RAM, Claude keshi, snapshotlar, agentlar, uptime), «salomatlik» balli va «Hal qilish» tugmalari; haftalik avtomatik tozalash; disk to'lganda bildirishnoma |
-| Aqlli tekshiruv | Bitta tugma bilan skanerlash + tozalash, disk/RAM halqalari, jami tozalangan hajm |
-| Tizim keraksizlari | Kesh, loglar, **Claude Desktop (vm_bundles, Cache)**, Electron ilovalar keshi (Slack, Discord, VS Code, Telegram…), Xcode, simulator, npm/pnpm/gradle/pip/go/cargo keshlari, Mail biriktirmalari, .dmg/.pkg, iOS backup, Savat |
-| Katta fayllar | Hajm va yosh bo'yicha filtr; .app va Logic loyihalari kabi paketlar ham hisoblanadi |
-| Dublikatlar | Hajm → birinchi 64 KB → to'liq SHA-256; eng eski nusxa saqlanadi |
-| Dasturchi keraksizlari | node_modules, Pods, venv, Rust target, SwiftPM .build, Gradle build, .next…; 30 kundan eski loyihalar avtomatik belgilanadi |
-| Ilovalarni o'chirish | Ilova + barcha qoldiqlari; «Reset» (faqat sozlamalarni tiklash); o'chirilgan ilovalardan qolgan «yetim» fayllar |
-| Internet blokirovkasi | Tanlangan ilova internetsiz ochiladi (macOS sandbox-exec). Max Clean ochiq turganda bloklangan ilova oddiy ochilsa — avtomatik internetsiz qayta ochiladi |
-| Yangilanishlar | Sparkle orqali yangilanadigan ilovalarning yangi versiyalarini topadi; App Store yangilanishlariga tugma |
-| Himoya | Ma'lum adware, imzosiz yoki buzilgan fon agentlari, o'lik agentlar, shubhali Chrome/Edge/Brave kengaytmalari |
-| Avto-ishga tushish | LaunchAgents/Daemons'ni yoqish/o'chirish/olib tashlash |
-| Tezlik va xotira | RAM, swap, CPU yuklama, eng ko'p xotira yeyotgan jarayonlarni yopish, `purge` |
-| Texnik xizmat | Time Machine lokal snapshotlari, DNS, Spotlight, Launch Services, Quick Look, shrift keshi, disk tekshiruvi |
-| Disk xaritasi | Papkama-papka hajm, sichqoncha o'ng tugmasi bilan o'chirish |
-| Menyu paneli | Monitor belgisi: RAM/disk holati, tezkor RAM bo'shatish va skanerlash |
+| 🧠 **Smart Care** | One click: scan, see what's safe to remove, clean. Health score and suggestions. |
+| 🧹 **System Junk** | Caches, logs, Xcode, simulators, npm/pip/cargo caches, Electron apps, Mail attachments, Trash. |
+| 🗺️ **Space Lens** | Visual map of your disk: see what takes up space and remove it. |
+| 📦 **Applications** | Uninstall apps with all their leftovers, reset apps, find orphaned files. |
+| ⚡ **Speed** | Free up RAM, close heavy processes, manage login items, maintenance tasks. |
+| 🛡️ **Protection** | Finds adware, suspicious launch agents and browser extensions. |
+| 🔎 **Large & duplicate files** | Find big, old and duplicate files in seconds. |
+| 📊 **Menu bar** | RAM and disk at a glance, quick clean from the menu bar. |
 
-## Aqlli tozalash
+<p align="center">
+  <img src="docs/2-natija.jpg" width="440" alt="Results">
+  <img src="docs/3-disk-xaritasi.jpg" width="440" alt="Space Lens">
+</p>
+<p align="center">
+  <img src="docs/4-tozalash.jpg" width="440" alt="Cleanup">
+  <img src="docs/5-tezlik.jpg" width="440" alt="Speed">
+</p>
+<p align="center">
+  <img src="docs/6-ilovalar.jpg" width="440" alt="Applications">
+</p>
 
-- Ochiq ilovalarning keshi avtomatik tanlanmaydi (izoh bilan ko'rsatiladi)
-- So'nggi 24 soatda ishlatilgan kichik keshlar tegilmaydi — baribir darhol qayta yaratiladi
-- Siz belgini olib tashlagan elementlar eslab qolinadi
-- Oxirgi "Savatga" amalini bir tugma bilan qaytarish (Sozlamalar → Tarix)
-- Fondagi og'ir jarayonlar haqida bildirishnoma; menyu panelida RAM %
+## Install
 
-## Build (GitHub Actions)
+1. Download **MaxClean-x.y.z.dmg** from the [latest release](https://github.com/maxburonov/maxclean/releases/latest/).
+2. Open it and drag **Max Clean** into **Applications**.
+3. Launch Max Clean and enter your license key.
+4. Recommended: **System Settings → Privacy & Security → Full Disk Access** → enable Max Clean.
 
-Har push'da `.github/workflows/build.yml` macOS runner'da `build.sh` ni ishga tushiradi va DMG'ni artifact qilib yuklaydi.
+Max Clean updates itself automatically.
 
-## Tillar
+## Safe by design
 
-English, Русский, O'zbekcha — Sozlamalar → Til. Standart: tizim tili.
+- System folders and your personal files are never touched.
+- Large files, duplicates and apps go to the **Trash**, so you can always restore them.
+- Caches of running apps and recently used files are skipped.
+- Every removal is logged, and the last cleanup can be undone.
 
-## Tezlik
+---
 
-Skanerlash BSD `fts` orqali (FileManager'dan bir necha barobar tez), ilova belgilari keshlanadi, jarayonlar ro'yxati faqat «Tezlik» ekrani ochiq bo'lganda yangilanadi.
+## O'zbekcha
 
-## Xavfsizlik
+**Max Clean** — Apple Silicon Mac'lar uchun tez va chiroyli tozalovchi dastur. Diskda joy bo'shatadi, Mac'ni tezlashtiradi va sog'lom saqlaydi. Hammasi Mac'ingizning o'zida ishlaydi.
 
-- `/System`, `/usr`, uy papkasining asosiy papkalari va Max Clean'ning o'zi hech qachon o'chirilmaydi.
-- Sozlamalarda **oq ro'yxat** — u yerdagi papkalarga tegilmaydi.
-- Katta fayllar, dublikatlar va ilovalar **Savatga** yuboriladi (qaytarib olish mumkin). Keshlar standart bo'yicha butunlay o'chiriladi (sozlamada o'zgartiriladi).
-- Har bir o'chirish `~/Library/Application Support/MaxClean/history.log` ga yoziladi.
-- iOS backup va .dmg fayllar avtomatik belgilanmaydi.
+**O'rnatish:**
+1. [Oxirgi versiya](https://github.com/maxburonov/maxclean/releases/latest/) sahifasidan **MaxClean-x.y.z.dmg** ni yuklab oling.
+2. Uni ochib, **Max Clean**ni **Applications** papkasiga torting.
+3. Max Clean'ni ochib, kalitingizni kiriting.
+4. Tavsiya: **System Settings → Privacy & Security → Full Disk Access** → Max Clean'ni yoqing.
+
+Dastur yangi versiyalarni o'zi o'rnatadi. Interfeys tili: o'zbekcha, inglizcha, ruscha.
+
+**Imkoniyatlar:** aqlli tozalash, tizim keraksizlari, disk xaritasi, ilovalarni qoldiqlari bilan o'chirish, RAM va tezlik, himoya (adware, shubhali agentlar), katta va dublikat fayllar, menyu paneli.
+
+---
+
+<sub>© Max Buronov. Max Clean requires a license key.</sub>
