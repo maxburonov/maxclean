@@ -32,7 +32,35 @@ struct ReleaseInfo: Sendable {
 enum ReleaseFetcher {
     enum FetchError: Error { case http(Int), noDMG, bad }
 
+    /// Avval API; u cheklov (403/429) yoki boshqa xato bersa — oddiy sahifa orqali (cheklovsiz)
     static func latest() async throws -> ReleaseInfo {
+        do { return try await viaAPI() }
+        catch FetchError.http(404) { throw FetchError.http(404) }
+        catch FetchError.noDMG { throw FetchError.noDMG }
+        catch { return try await viaRedirect() }
+    }
+
+    /// github.com/<repo>/releases/latest → /releases/tag/vX.Y.Z ga yo'naltiradi. API limitiga kirmaydi.
+    static func viaRedirect() async throws -> ReleaseInfo {
+        guard let url = URL(string: "https://github.com/\(UpdateConfig.repo)/releases/latest") else { throw FetchError.bad }
+        var req = URLRequest(url: url, timeoutInterval: 15)
+        req.httpMethod = "HEAD"
+        req.setValue("MaxClean/\(UpdateConfig.currentVersion)", forHTTPHeaderField: "User-Agent")
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        guard let finalURL = (resp as? HTTPURLResponse)?.url, (resp as? HTTPURLResponse)?.statusCode == 200 else {
+            throw FetchError.http((resp as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+        let parts = finalURL.path.split(separator: "/")
+        guard let i = parts.lastIndex(of: "tag"), i + 1 < parts.count else { throw FetchError.bad }
+        let tag = String(parts[i + 1])
+        let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+        guard version.first?.isNumber == true,
+              let dl = URL(string: "https://github.com/\(UpdateConfig.repo)/releases/download/\(tag)/MaxClean-\(version).dmg")
+        else { throw FetchError.bad }
+        return ReleaseInfo(version: version, notes: "", dmgURL: dl, size: 0, page: finalURL)
+    }
+
+    static func viaAPI() async throws -> ReleaseInfo {
         guard let url = URL(string: "https://api.github.com/repos/\(UpdateConfig.repo)/releases/latest") else { throw FetchError.bad }
         var req = URLRequest(url: url, timeoutInterval: 15)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
