@@ -40,6 +40,8 @@ button{cursor:pointer;border:0;background:none}
 .t-ok{background:rgba(48,209,88,.13);color:var(--ok)}.t-wait{background:rgba(255,214,10,.12);color:var(--wait)}.t-no{background:rgba(255,69,58,.13);color:var(--no)}
 .prod{background:rgba(255,255,255,.06);color:#c7c7cf}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.langsw button{padding:0 14px}
+.lg{display:inline-block;flex:none;vertical-align:middle;object-fit:contain}
 .seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
 .seg button{padding:7px 14px;border-radius:999px;font-size:13px;color:#9a9aa3;flex:1;white-space:nowrap}
 .seg button.on{background:rgba(255,255,255,.13);color:#fff;font-weight:600}
@@ -138,6 +140,7 @@ button.li:hover{background:rgba(255,255,255,.04)}
   <div class="logo" style="width:64px;height:64px;border-radius:18px;margin:0 auto" data-i="key30"></div>
   <div style="font-size:28px;font-weight:600;margin-top:20px;letter-spacing:-.4px">Max kalitlar</div>
   <div class="mut" style="font-size:14px;margin-top:6px">Faqat administrator uçun</div>
+  <div id="loginLang" style="margin-top:16px"></div>
   <form class="card" id="lform" style="padding:24px;margin-top:28px;text-align:left" autocomplete="on">
    <div class="lbl" style="margin-top:0">Parol</div>
    <input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Admin paroli">
@@ -231,12 +234,25 @@ button.li:hover{background:rgba(255,255,255,.04)}
 
 <script>
 "use strict";
+// ---------- til ----------
+const EN={"Sessiya tugadi, qayta kiring.": "Session expired, please sign in again.", "ru-RU": "en-GB", "hozir": "now", " daq oldin": " min ago", " soat oldin": " h ago", "keça": "yesterday", " kun oldin": " days ago", "Bekor": "Revoked", "Muddati ötgan": "Expired", "Işlatilmagan": "Unused", "Faol": "Active", "muddati ötgan": "expired", "muddat ": "expires ", "muddatsiz": "no expiry", " kalitingiz: ": " key: ", "Nusxalandi": "Copied", "Kod ": "Code ", "Parolni kiriting": "Enter the password", "6 xonali kodni kiriting": "Enter the 6-digit code", "6 xonali kodni kiriting.": "Enter the 6-digit code.", "Sozlash vaqti tugadi. Qaytadan «Kiriş»ni bosing.": "Setup timed out. Press “Sign in” again.", "Parol notöğri.": "Wrong password.", "Kod notöğri yoki eskirgan. Ilovadagi yangi kodni kiriting.": "Wrong or expired code. Enter the new code from the app.", "Juda köp notöğri uriniş. 15 daqiqadan keyin qayta urinib köring.": "Too many failed attempts. Try again in 15 minutes.", "2FA allaqaçon yoqilgan. Sahifani yangilang.": "2FA is already enabled. Reload the page.", "Kirib bölmadi.": "Sign-in failed.", "Internetga ulanib bölmadi.": "Could not connect to the internet.", "Kalit nusxalandi": "Key copied", "<option value=\"\">Barça dasturlar</option>": "<option value=\"\">All apps</option>", "Jami kalit": "Total keys", "Bekor<span class=\"long\"> / muddati ötgan</span>": "Revoked<span class=\"long\"> / expired</span>", "Hammasi": "All", "Xabar</button><button class=\"btn sec sm\" data-tg=\"": "Message</button><button class=\"btn sec sm\" data-tg=\"", "\" aria-label=\"Tahrirlaş\">": "\" aria-label=\"Edit\">", "Ism yozilmagan": "No name", "Heç narsa topilmadi": "Nothing found", "Hali kalit yöq — «Yangi kalit» tugmasini bosing": "No keys yet — press “New key”", "<div class=\"mut\" style=\"padding:10px 0\">Hali faoliyat yöq</div>": "<div class=\"mut\" style=\"padding:10px 0\">No activity yet</div>", "faollaştirildi": "activated", "rad etildi — boşqa Mac": "rejected — another Mac", "yaratildi": "created", "bekor qilindi": "revoked", "tiklandi": "restored", "Macʼlar böşatildi": "Macs released", "Mac olib taşlandi": "Mac removed", "özgartirildi": "edited", "öçirildi": "deleted", "Admin kirdi": "Admin signed in", "Kirişda xato": "Failed sign-in", "2FA yoqildi": "2FA enabled", "Boşqa qurilmalardan çiqildi": "Signed out of other devices", "<div class=\"empty\">Hali faoliyat yöq</div>": "<div class=\"empty\">No activity yet</div>", " ta kalit · ": " keys · ", " faol · ": " active · ", "Kalit yaratiş</button>": "Create key</button>", "Yuklab oliş sahifasi</a>": "Download page</a>", "<span class=\"mut2\" style=\"font-size:12px;align-self:center\">Yuklab oliş havolasi yöq</span>": "<span class=\"mut2\" style=\"font-size:12px;align-self:center\">No download link</span>", "\">Kalitlari</button></div></div>": "\">Keys</button></div></div>", "Qurilma ": "Device remembered for ", " kunga eslab qolingan": " days", "Sessiya ": "Session ends in ", " soatdan keyin tugaydi": " h", "Sessiya faol": "Session active", "<div class=\"mut\" style=\"font-size:13px;line-height:1.5\">iPhoneʼda bildirişnoma oliş uçun avval saytni ekranga qöşing: Safari → <b>Ulaşiş</b> → <b>Ekranga qöşiş</b>. Keyin şu yerdan yoqasiz.</div>": "<div class=\"mut\" style=\"font-size:13px;line-height:1.5\">To get notifications on iPhone, first add the site to your Home Screen: Safari → <b>Share</b> → <b>Add to Home Screen</b>. Then turn them on here.</div>", "<div class=\"mut\" style=\"font-size:13px\">Bu brauzer bildirişnomalarni qöllamaydi.</div>": "<div class=\"mut\" style=\"font-size:13px\">This browser does not support notifications.</div>", "<div class=\"mut\" style=\"font-size:13px;line-height:1.5\">Bildirişnomalar brauzer sozlamalarida taqiqlangan. Sayt sozlamalaridan ruxsat bering.</div>": "<div class=\"mut\" style=\"font-size:13px;line-height:1.5\">Notifications are blocked in the browser settings. Allow them in the site settings.</div>", "<div class=\"mut\" style=\"font-size:13px;line-height:1.5\">Kalit faollaştirilganda, boşqa Macʼda sinab körilganda yoki admin kirganda xabar keladi.": "<div class=\"mut\" style=\"font-size:13px;line-height:1.5\">You get an alert when a key is activated, tried on another Mac, or when an admin signs in.", " Ulangan qurilmalar: ": " Connected devices: ", "Şu qurilmada yoqiş</button><button class=\"btn sec sm\" data-a=\"push-test\">Sinov xabari</button><button class=\"btn sec sm\" data-a=\"push-off\">Öçiriş</button></div>": "Turn on for this device</button><button class=\"btn sec sm\" data-a=\"push-test\">Test alert</button><button class=\"btn sec sm\" data-a=\"push-off\">Turn off</button></div>", "Ikki bosqiçli himoya</div><div class=\"mut\" style=\"font-size:13px;margin-top:8px;line-height:1.5\">Yoqilgan": "Two-factor authentication</div><div class=\"mut\" style=\"font-size:13px;margin-top:8px;line-height:1.5\">Enabled", " dan beri": " onward", ". Telefon yöqolsa: GitHub → Actions → «Litsenziya serveri» → Run workflow → <b>reset_2fa</b>.</div></div>": ". If you lose your phone: GitHub → Actions → “Litsenziya serveri” → Run workflow → <b>reset_2fa</b>.</div></div>", "Faol qurilmalar</div><div class=\"mut\" style=\"font-size:13px;margin-top:8px\">": "Active devices</div><div class=\"mut\" style=\"font-size:13px;margin-top:8px\">", " ta sessiya oçiq · ": " sessions open · ", "</div><div style=\"display:flex;gap:8px;margin-top:14px;flex-wrap:wrap\"><button class=\"btn sec sm\" data-a=\"logout-others\">Boşqa qurilmalardan çiqiş</button><button class=\"btn sec sm\" data-a=\"logout\" style=\"color:var(--no)\">Çiqiş</button></div></div>": "</div><div style=\"display:flex;gap:8px;margin-top:14px;flex-wrap:wrap\"><button class=\"btn sec sm\" data-a=\"logout-others\">Sign out of other devices</button><button class=\"btn sec sm\" data-a=\"logout\" style=\"color:var(--no)\">Sign out</button></div></div>", "Bildirişnomalar</div><div style=\"margin-top:8px\">": "Notifications</div><div style=\"margin-top:8px\">", "Dastur sifatida örnatiş</div><div class=\"mut\" style=\"font-size:13px;margin-top:8px;line-height:1.55\">": "Install as an app</div><div class=\"mut\" style=\"font-size:13px;margin-top:8px;line-height:1.55\">", "✓ Örnatilgan — dastur sifatida oçilgan.": "✓ Installed — opened as an app.", "<b>iPhone:</b> Safari → Ulaşiş → Ekranga qöşiş.<br><b>Android:</b> Chrome → ⋮ → Ilovani örnatiş.<br><b>Mac:</b> Safari → Fayl → Dockʼga qöşiş (yoki Chrome → Örnatiş).": "<b>iPhone:</b> Safari → Share → Add to Home Screen.<br><b>Android:</b> Chrome → ⋮ → Install app.<br><b>Mac:</b> Safari → File → Add to Dock (or Chrome → Install).", "Ruxsat berilmadi": "Permission denied", "Bildirişnomalar yoqildi": "Notifications enabled", "Yoqib bölmadi": "Could not enable", "Öçirildi": "Turned off", "</div><div style=\"flex:1\"></div><button data-a=\"close\" aria-label=\"Yopiş\">": "</div><div style=\"flex:1\"></div><button data-a=\"close\" aria-label=\"Close\">", "Yangi kalit": "New key", "<div class=\"lbl\">Dastur</div><div class=\"pgrid\">": "<div class=\"lbl\">App</div><div class=\"pgrid\">", "<div class=\"lbl\">Kimga</div><input class=\"inp\" id=\"cnote\" maxlength=\"80\" placeholder=\"Ism (ixtiyoriy)\">": "<div class=\"lbl\">For</div><input class=\"inp\" id=\"cnote\" maxlength=\"80\" placeholder=\"Name (optional)\">", "<div style=\"display:flex;gap:16px;flex-wrap:wrap\"><div style=\"flex:1;min-width:200px\"><div class=\"lbl\">Neçta Mac</div>": "<div style=\"display:flex;gap:16px;flex-wrap:wrap\"><div style=\"flex:1;min-width:200px\"><div class=\"lbl\">How many Macs</div>", "<div style=\"flex:1.4;min-width:240px\"><div class=\"lbl\">Muddat</div>": "<div style=\"flex:1.4;min-width:240px\"><div class=\"lbl\">Expiry</div>", "Muddatsiz": "No expiry", "7 kun": "7 days", "30 kun": "30 days", "1 yil": "1 year", "<div style=\"display:flex;align-items:center;margin-top:18px\"><div class=\"mut\" style=\"font-size:13px\">Neçta kalit</div><div style=\"flex:1\"></div>": "<div style=\"display:flex;align-items:center;margin-top:18px\"><div class=\"mut\" style=\"font-size:13px\">How many keys</div><div style=\"flex:1\"></div>", "Yaratiş</button><div id=\"cres\"></div>": "Create</button><div id=\"cres\"></div>", "Xato": "Error", "<div class=\"res\"><div style=\"font-size:12px;color:var(--ok);font-weight:600\">✓ Yaratildi va nusxalandi</div><div class=\"mono\" style=\"font-size:22px;font-weight:600;margin-top:8px;word-break:break-all\">": "<div class=\"res\"><div style=\"font-size:12px;color:var(--ok);font-weight:600\">✓ Created and copied</div><div class=\"mono\" style=\"font-size:22px;font-weight:600;margin-top:8px;word-break:break-all\">", "Xabarni nusxalaş</button><button class=\"btn tgb\" style=\"flex:1\" data-tg=\"": "Copy message</button><button class=\"btn tgb\" style=\"flex:1\" data-tg=\"", "Telegramʼda yuboriş</button></div>": "Send via Telegram</button></div>", " ta kalit yaratildi</div>": " keys created</div>", "<button class=\"btn sec\" style=\"width:100%;margin-top:14px\" data-a=\"copyall\">Hammasini nusxalaş</button>": "<button class=\"btn sec\" style=\"width:100%;margin-top:14px\" data-a=\"copyall\">Copy all</button>", "Xabar nusxalandi": "Message copied", "</span><div style=\"flex:1\"></div><button data-a=\"close\" aria-label=\"Yopiş\">": "</span><div style=\"flex:1\"></div><button data-a=\"close\" aria-label=\"Close\">", "Xabar</button><button class=\"btn tgb\" style=\"flex:1;height:44px\" data-tg=\"": "Message</button><button class=\"btn tgb\" style=\"flex:1;height:44px\" data-tg=\"", "Mac soni": "Macs", "Muddat": "Expires", " (ötgan)": " (expired)", "Yaratilgan": "Created", "<div class=\"mut\" style=\"font-size:12px;margin:18px 4px 8px;letter-spacing:.3px\">BOG'LANGAN MAC'LAR</div>": "<div class=\"mut\" style=\"font-size:12px;margin:18px 4px 8px;letter-spacing:.3px\">LINKED MACS</div>", "</div><div class=\"mut\" style=\"font-size:12px;margin-top:2px\">Faollaşgan ": "</div><div class=\"mut\" style=\"font-size:12px;margin-top:2px\">Activated ", " · aloqa ": " · last seen ", "\">Olib taşlaş</button></div>": "\">Remove</button></div>", "<div class=\"card\" style=\"padding:16px;border-radius:16px\" ><span class=\"mut\">Hali heç qaysi Macʼda faollaştirilmagan</span></div>": "<div class=\"card\" style=\"padding:16px;border-radius:16px\" ><span class=\"mut\">Not activated on any Mac yet</span></div>", "\">Tahrirlaş</button>": "\">Edit</button>", "\">Barça Macʼlarni böşatiş</button>": "\">Release all Macs</button>", "\" style=\"color:var(--ok)\">Tiklaş</button>": "\" style=\"color:var(--ok)\">Restore</button>", "\" style=\"color:var(--no)\">Bekor qiliş</button>": "\" style=\"color:var(--no)\">Revoke</button>", "\" style=\"color:var(--no)\">Butunlay öçiriş</button></div>": "\" style=\"color:var(--no)\">Delete permanently</button></div>", "3 oy": "3 months", "Tahrirlaş": "Edit", "<div class=\"lbl\">Kimga</div><input class=\"inp\" id=\"enote\" maxlength=\"80\" value=\"": "<div class=\"lbl\">For</div><input class=\"inp\" id=\"enote\" maxlength=\"80\" value=\"", "<div class=\"lbl\">Neçta Mac</div>": "<div class=\"lbl\">How many Macs</div>", "<div class=\"lbl\">Muddat (bugundan boşlab)": "<div class=\"lbl\">Expiry (from today)", " · hozir ": " · ", " kun qolgan": " days left", "Özgarmasin": "Keep", "\">Bekor</button><button class=\"btn pri\" style=\"flex:1\" data-save=\"": "\">Cancel</button><button class=\"btn pri\" style=\"flex:1\" data-save=\"", "\">Saqlaş</button></div>": "\">Save</button></div>", "Saqlandi": "Saved", " bekor qilinsinmi? Dastur şu Macʼda işlamay qoladi.": " — revoke? The app will stop working on that Mac.", "Barça Macʼlar böşatilsinmi? Ular litsenziyani yöqotadi.": "Release all Macs? They will lose the license.", " butunlay öçirilsinmi? Buni qaytarib bölmaydi.": " — delete permanently? This cannot be undone.", "Bu Mac olib taşlansinmi?": "Remove this Mac?", "Bajarildi": "Done", "Boşqa barça qurilmalardagi sessiyalar yopilsinmi?": "Close sessions on all other devices?", " ta sessiya yopildi": " sessions closed", "Yuborildi": "Sent", "Max kalitlar": "Max keys", "Faqat administrator uçun": "Administrators only", "Parol": "Password", "Admin paroli": "Admin password", "Ikki bosqiçli himoyani yoqing": "Turn on two-factor authentication", "1) Google Authenticator / Authy yoki Macʼdagi «Parollar» ilovasiga şu kalitni qöşing:": "1) Add this key to Google Authenticator / Authy or the Passwords app on your Mac:", "Nusxalaş": "Copy", "«Parollar»ga qöşiş": "Add to Passwords", "2) Ilova körsatgan 6 xonali kodni pastga yozing.": "2) Enter the 6-digit code the app shows below.", "Tasdiqlaş kodi": "Verification code", "Authenticator yoki Mac «Parollar» ilovasidagi 6 xonali kod": "6-digit code from Authenticator or the Mac Passwords app", "Bu qurilmani 30 kun eslab qoliş": "Remember this device for 30 days", "Kiriş": "Sign in", "5 ta notöğri urinişdan söng 15 daqiqaga bloklanadi": "Locked for 15 minutes after 5 failed attempts", "Kalitlar": "Keys", "Faoliyat": "Activity", "Dasturlar": "Apps", "Xavfsizlik": "Security", "2FA yoqilgan": "2FA enabled", "Çiqiş": "Sign out", "Barça Max dasturlari · bitta joyda": "All Max apps · in one place", "Kalit, ism yoki Mac nomi…": "Key, name or Mac name…", "Hammasini köriş ›": "See all ›", "Oxirgi 300 ta voqea": "Last 300 events", "Har bir dastur böyiça kalitlar": "Keys for each app", "Kiriş, qurilmalar va bildirişnomalar": "Sign-in, devices and notifications", "Sozlamalar": "Settings", "Til": "Language"};
+const LANG=(()=>{try{return localStorage.lang==="en"?"en":"uz"}catch(e){return "uz"}})();
+const tx=s=>LANG==="en"&&EN[s]!=null?EN[s]:s;
+function setLang(l){try{localStorage.lang=l}catch(e){}location.reload()}
+const langSeg=()=>'<div class="seg langsw" style="display:inline-flex"><button type="button" data-lang="uz" class="'+(LANG==="uz"?"on":"")+'">Özbekça</button><button type="button" data-lang="en" class="'+(LANG==="en"?"on":"")+'">English</button></div>';
+if(LANG==="en"){document.documentElement.lang="en";document.title="Max keys";
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while((n=w.nextNode())){if(n.parentNode.closest("script"))continue;const k=n.nodeValue.trim();if(k&&EN[k]!=null)n.nodeValue=n.nodeValue.replace(k,EN[k])}
+ document.querySelectorAll("[placeholder],[aria-label]").forEach(e=>["placeholder","aria-label"].forEach(a=>{const v=e.getAttribute(a);if(v&&EN[v.trim()]!=null)e.setAttribute(a,EN[v.trim()])}));
+}
+document.getElementById("loginLang").innerHTML=langSeg();
 // ---------- ikonkalar ----------
 const P={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
 tg:'<path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/>',mac:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
 dl:'<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>',lock:'<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',chev:'<path d="m9 6 6 6-6 6"/>',
 x:'<path d="M6 6l12 12M18 6 6 18"/>',act:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',shield:'<path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
 bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20h4"/>',phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/>',
 key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M18.5 4.5l2 2"/>'};
 const svg=(k,c,w)=>'<svg width="'+(w||16)+'" height="'+(w||16)+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||"#d1d1d6")+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+P[k]+'</svg>';
 const NAMED={key19:svg("key","#fff",19),key30:svg("key","#fff",30),shield13:svg("shield","#5e5e68",13),lock:svg("lock","currentColor"),act:svg("act","currentColor"),mac:svg("mac","currentColor"),shield:svg("shield","currentColor"),
@@ -249,33 +265,34 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const COLORS={maxclean:"#a855f7",maxdock:"#60a5fa",maxdownloader:"#f97316",maxplayer:"#f43f5e",maxplay:"#34d399",maxzwsp:"#a3a3a3",maxrelease:"#22d3ee"};
 const col=p=>COLORS[p]||"#a3a3a3";
+const logo=(p,z,st)=>COLORS[p]?'<img class="lg" alt="" src="/app/'+p+'.png" style="'+(st||"")+'width:'+z+'px;height:'+z+'px">':'<i class="dot" style="width:'+Math.round(z/2)+'px;height:'+Math.round(z/2)+'px;background:'+col(p)+'"></i>';
 let KEYS=[],PROD={},DL={},LOG=[],TAB="all",VIEW="keys",SEC={};
 const tok=()=>{try{return sessionStorage.s||localStorage.s||""}catch(e){return ""}};
 function setTok(t,remember){try{sessionStorage.removeItem("s");localStorage.removeItem("s");if(t)(remember?localStorage:sessionStorage).s=t}catch(e){}}
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
 async function api(p,b){
  const r=await fetch("/admin/api/"+p,{method:b?"POST":"GET",headers:{authorization:"Bearer "+tok(),"content-type":"application/json"},body:b?JSON.stringify(b):undefined});
- if(r.status===401){setTok("");showLogin("Sessiya tugadi, qayta kiring.");throw new Error("401")}
+ if(r.status===401){setTok("");showLogin(tx("Sessiya tugadi, qayta kiring."));throw new Error("401")}
  return r.json();
 }
-const dfmt=t=>t?new Date(t).toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric"}):"—";
-function ago(t){if(!t)return"—";const s=(Date.now()-t)/1000;if(s<60)return"hozir";if(s<3600)return Math.round(s/60)+" daq oldin";if(s<86400)return Math.round(s/3600)+" soat oldin";if(s<172800)return"keça";return Math.round(s/86400)+" kun oldin"}
-function status(x){if(x.revoked)return["no","Bekor"];if(x.expires&&Date.now()>x.expires)return["no","Muddati ötgan"];if(!(x.machines||[]).length)return["wait","Işlatilmagan"];return["ok","Faol"]}
+const dfmt=t=>t?new Date(t).toLocaleDateString(tx("ru-RU"),{day:"2-digit",month:"2-digit",year:"numeric"}):"—";
+function ago(t){if(!t)return"—";const s=(Date.now()-t)/1000;if(s<60)return tx("hozir");if(s<3600)return Math.round(s/60)+tx(" daq oldin");if(s<86400)return Math.round(s/3600)+tx(" soat oldin");if(s<172800)return tx("keça");return Math.round(s/86400)+tx(" kun oldin")}
+function status(x){if(x.revoked)return["no",tx("Bekor")];if(x.expires&&Date.now()>x.expires)return["no",tx("Muddati ötgan")];if(!(x.machines||[]).length)return["wait",tx("Işlatilmagan")];return["ok",tx("Faol")]}
 const pname=p=>PROD[p]||p;
-const ptag=p=>'<span class="tag prod ptag"><i class="dot" style="background:'+col(p)+'"></i>'+esc(pname(p))+'</span>';
-const expTxt=x=>x.expires?(Date.now()>x.expires?"muddati ötgan":"muddat "+dfmt(x.expires)):"muddatsiz";
-const msg=x=>(DL[x.product]?DL[x.product]+"\n":"")+pname(x.product)+" kalitingiz: "+x.key;
+const ptag=p=>'<span class="tag prod ptag">'+logo(p,16)+esc(pname(p))+'</span>';
+const expTxt=x=>x.expires?(Date.now()>x.expires?tx("muddati ötgan"):tx("muddat ")+dfmt(x.expires)):tx("muddatsiz");
+const msg=x=>(DL[x.product]?DL[x.product]+"\n":"")+pname(x.product)+tx(" kalitingiz: ")+x.key;
 function copy(t,m){
- const done=()=>toast(m||"Nusxalandi");
+ const done=()=>toast(m||tx("Nusxalandi"));
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fallback());else fallback();
  function fallback(){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");done()}catch(e){}a.remove()}
 }
-function share(x){const u=DL[x.product]||"";window.open("https://t.me/share/url?url="+encodeURIComponent(u||x.key)+(u?"&text="+encodeURIComponent(pname(x.product)+" kalitingiz: "+x.key):""),"_blank","noopener")}
+function share(x){const u=DL[x.product]||"";window.open("https://t.me/share/url?url="+encodeURIComponent(u||x.key)+(u?"&text="+encodeURIComponent(pname(x.product)+tx(" kalitingiz: ")+x.key):""),"_blank","noopener")}
 const findKey=k=>KEYS.find(y=>y.key===k);
 
 // ---------- kirish ----------
 let SETUP=false;
-(function(){const c=$("codes");for(let i=0;i<6;i++){const e=document.createElement("input");e.className="inp mono";e.inputMode="numeric";e.setAttribute("aria-label","Kod "+(i+1));e.autocomplete=i?"off":"one-time-code";c.appendChild(e)}
+(function(){const c=$("codes");for(let i=0;i<6;i++){const e=document.createElement("input");e.className="inp mono";e.inputMode="numeric";e.setAttribute("aria-label",tx("Kod ")+(i+1));e.autocomplete=i?"off":"one-time-code";c.appendChild(e)}
  const ins=[...c.querySelectorAll("input")];
  ins.forEach((e,i)=>{
   e.addEventListener("input",()=>{const v=e.value.replace(/\D/g,"");if(v.length>1){spread(v,i);return}e.value=v;if(v&&i<5)ins[i+1].focus();if(code().length===6)login()});
@@ -290,8 +307,8 @@ function showLogin(err){$("app").classList.add("hide");$("login").classList.remo
 let busy=false;
 async function login(){
  if(busy)return;const pw=$("pw").value.trim(),c=code();
- if(!pw){$("lerr").textContent="Parolni kiriting";$("pw").focus();return}
- if(c.length!==6&&(SETUP||$("lerr").dataset.need)){$("lerr").textContent="6 xonali kodni kiriting";return}
+ if(!pw){$("lerr").textContent=tx("Parolni kiriting");$("pw").focus();return}
+ if(c.length!==6&&(SETUP||$("lerr").dataset.need)){$("lerr").textContent=tx("6 xonali kodni kiriting");return}
  busy=true;$("lbtn").disabled=true;
  try{
   const r=await fetch("/admin/api/"+(SETUP?"2fa-enable":"login"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw,code:c,remember:$("remember").checked})});
@@ -301,19 +318,19 @@ async function login(){
   if(j.error==="code"||j.error==="code-needed")$("lerr").dataset.need="1";
   if(j.error==="setup-expired"){SETUP=false;$("setupBox").classList.add("hide")}
   clearCode();
-  $("lerr").textContent={"code-needed":"6 xonali kodni kiriting.","setup-expired":"Sozlash vaqti tugadi. Qaytadan «Kiriş»ni bosing.",bad:"Parol notöğri.",code:"Kod notöğri yoki eskirgan. Ilovadagi yangi kodni kiriting.",locked:"Juda köp notöğri uriniş. 15 daqiqadan keyin qayta urinib köring.",already:"2FA allaqaçon yoqilgan. Sahifani yangilang."}[j.error]||"Kirib bölmadi.";
- }catch(e){$("lerr").textContent="Internetga ulanib bölmadi."}
+  $("lerr").textContent={"code-needed":tx("6 xonali kodni kiriting."),"setup-expired":tx("Sozlash vaqti tugadi. Qaytadan «Kiriş»ni bosing."),bad:tx("Parol notöğri."),code:tx("Kod notöğri yoki eskirgan. Ilovadagi yangi kodni kiriting."),locked:tx("Juda köp notöğri uriniş. 15 daqiqadan keyin qayta urinib köring."),already:tx("2FA allaqaçon yoqilgan. Sahifani yangilang.")}[j.error]||tx("Kirib bölmadi.");
+ }catch(e){$("lerr").textContent=tx("Internetga ulanib bölmadi.")}
  finally{busy=false;$("lbtn").disabled=false}
 }
 $("lform").addEventListener("submit",e=>{e.preventDefault();login()});
-$("tcopy").addEventListener("click",()=>copy($("tsec").dataset.s,"Kalit nusxalandi"));
+$("tcopy").addEventListener("click",()=>copy($("tsec").dataset.s,tx("Kalit nusxalandi")));
 
 // ---------- ishga tushirish ----------
 async function start(){
  try{await api("setup",{})}catch(e){return}
  $("login").classList.add("hide");$("app").classList.remove("hide");
  const pr=await api("products");PROD=pr.products||{};DL=pr.download||{};
- $("fp").innerHTML='<option value="">Barça dasturlar</option>'+Object.entries(PROD).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("");
+ $("fp").innerHTML=tx('<option value="">Barça dasturlar</option>')+Object.entries(PROD).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("");
  go(VIEW);await load();loadSec();
 }
 async function load(){const j=await api("keys");KEYS=j.keys||[];const l=await api("log");LOG=l.log||[];render()}
@@ -325,20 +342,20 @@ function render(){if(VIEW==="keys")renderKeys();else if(VIEW==="act")renderAct()
 // ---------- kalitlar ----------
 function renderKeys(){
  const c={all:KEYS.length,ok:0,wait:0,no:0};KEYS.forEach(x=>c[status(x)[0]]++);
- $("stats").innerHTML=[["Jami kalit",c.all,"","s0"],["Faol",c.ok,"var(--ok)"],["Işlatilmagan",c.wait,"var(--wait)"],["Bekor<span class=\"long\"> / muddati ötgan</span>",c.no,"var(--no)"]].map(s=>
+ $("stats").innerHTML=[[tx("Jami kalit"),c.all,"","s0"],[tx("Faol"),c.ok,"var(--ok)"],[tx("Işlatilmagan"),c.wait,"var(--wait)"],[tx("Bekor<span class=\"long\"> / muddati ötgan</span>"),c.no,"var(--no)"]].map(s=>
   '<div class="card stat '+(s[3]||"")+'"><div class="mut" style="font-size:13px;display:flex;align-items:center;gap:8px">'+(s[2]?'<i class="dot" style="background:'+s[2]+'"></i>':"")+s[0]+'</div><b>'+s[1]+'</b></div>').join("");
- $("tabs").innerHTML=[["all","Hammasi"],["ok","Faol"],["wait","Işlatilmagan"],["no","Bekor"]].map(t=>'<button data-tab="'+t[0]+'" class="'+(TAB===t[0]?"on":"")+'">'+t[1]+' · '+c[t[0]]+'</button>').join("");
+ $("tabs").innerHTML=[["all",tx("Hammasi")],["ok",tx("Faol")],["wait",tx("Işlatilmagan")],["no",tx("Bekor")]].map(t=>'<button data-tab="'+t[0]+'" class="'+(TAB===t[0]?"on":"")+'">'+t[1]+' · '+c[t[0]]+'</button>').join("");
  const q=$("q").value.trim().toLowerCase(),f=$("fp").value;
  const rows=KEYS.filter(x=>(!f||x.product===f)&&(TAB==="all"||status(x)[0]===TAB)&&(!q||(x.key+" "+(x.note||"")+" "+(x.machines||[]).map(m=>m.host).join(" ")).toLowerCase().includes(q)));
  $("list").innerHTML=rows.length?rows.map(x=>{const s=status(x),m=x.machines||[];const last=m.slice().sort((a,b)=>(b.seen||b.at)-(a.seen||a.at))[0];
   return '<div class="row" data-open="'+esc(x.key)+'"><div class="rtop"><span class="mono" style="font-size:15px;font-weight:600">'+esc(x.key)+'</span><span class="tag t-'+s[0]+'">'+s[1]+'</span>'+ptag(x.product)+
-  '<div class="acts"><button class="btn sec sm" data-msg="'+esc(x.key)+'">'+svg("copy","#d1d1d6",14)+'Xabar</button><button class="btn sec sm" data-tg="'+esc(x.key)+'">'+svg("tg","#5ac8fa",14)+'Telegram</button><button class="btn sec sm ic" data-edit="'+esc(x.key)+'" aria-label="Tahrirlaş">'+svg("edit","#d1d1d6",14)+'</button></div>'+
+  '<div class="acts"><button class="btn sec sm" data-msg="'+esc(x.key)+'">'+svg("copy","#d1d1d6",14)+tx('Xabar</button><button class="btn sec sm" data-tg="')+esc(x.key)+'">'+svg("tg","#5ac8fa",14)+'Telegram</button><button class="btn sec sm ic" data-edit="'+esc(x.key)+tx('" aria-label="Tahrirlaş">')+svg("edit","#d1d1d6",14)+'</button></div>'+
   '<span class="chev">'+svg("chev","#5e5e68",16)+'</span></div>'+
-  '<div class="mut" style="font-size:13px;margin-top:7px"><i class="dot" style="background:'+col(x.product)+';margin-right:6px"></i>'+esc(x.note||"Ism yozilmagan")+' · '+m.length+'/'+x.max+' Mac · '+expTxt(x)+(last?' · '+esc(last.host||"Mac")+', '+ago(last.seen||last.at):"")+'</div></div>'}).join("")
-  :'<div class="empty">'+(KEYS.length?"Heç narsa topilmadi":"Hali kalit yöq — «Yangi kalit» tugmasini bosing")+'</div>';
- $("mini").innerHTML=LOG.slice(0,6).map(evHTML).join("")||'<div class="mut" style="padding:10px 0">Hali faoliyat yöq</div>';
+  '<div class="mut" style="font-size:13px;margin-top:7px">'+logo(x.product,15,"margin:-2px 6px 0 0;")+esc(x.note||tx("Ism yozilmagan"))+' · '+m.length+'/'+x.max+' Mac · '+expTxt(x)+(last?' · '+esc(last.host||"Mac")+', '+ago(last.seen||last.at):"")+'</div></div>'}).join("")
+  :'<div class="empty">'+(KEYS.length?tx("Heç narsa topilmadi"):tx("Hali kalit yöq — «Yangi kalit» tugmasini bosing"))+'</div>';
+ $("mini").innerHTML=LOG.slice(0,6).map(evHTML).join("")||tx('<div class="mut" style="padding:10px 0">Hali faoliyat yöq</div>');
 }
-const EVN={activated:["ok","faollaştirildi"],rejected:["no","rad etildi — boşqa Mac"],created:["wait","yaratildi"],revoke:["no","bekor qilindi"],restore:["ok","tiklandi"],reset:["wait","Macʼlar böşatildi"],unbind:["wait","Mac olib taşlandi"],update:["wait","özgartirildi"],deleted:["no","öçirildi"],login:["ok","Admin kirdi"],"login-fail":["no","Kirişda xato"],"2fa-on":["ok","2FA yoqildi"],"logout-others":["wait","Boşqa qurilmalardan çiqildi"]};
+const EVN={activated:["ok",tx("faollaştirildi")],rejected:["no",tx("rad etildi — boşqa Mac")],created:["wait",tx("yaratildi")],revoke:["no",tx("bekor qilindi")],restore:["ok",tx("tiklandi")],reset:["wait",tx("Macʼlar böşatildi")],unbind:["wait",tx("Mac olib taşlandi")],update:["wait",tx("özgartirildi")],deleted:["no",tx("öçirildi")],login:["ok",tx("Admin kirdi")],"login-fail":["no",tx("Kirişda xato")],"2fa-on":["ok",tx("2FA yoqildi")],"logout-others":["wait",tx("Boşqa qurilmalardan çiqildi")]};
 function evHTML(e){const n=EVN[e.type]||["wait",e.type];const admin=e.key==="admin"||String(e.key).indexOf("admin")===0;const k=String(e.key||"");
  const title=admin?n[1]:(k.length>22?k.slice(0,14)+"…":k)+" "+n[1];
  const sub=[e.host,e.product?pname(e.product):"",e.note].filter(Boolean).map(esc).join(" · ");
@@ -346,114 +363,116 @@ function evHTML(e){const n=EVN[e.type]||["wait",e.type];const admin=e.key==="adm
 
 // ---------- faoliyat ----------
 function renderAct(){let html="",day="";
- LOG.forEach(e=>{const d=new Date(e.at).toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric"});if(d!==day){day=d;html+='<div class="mut" style="font-size:12px;font-weight:600;padding:16px 0 4px">'+d+'</div>'}html+=evHTML(e)});
- $("actList").innerHTML=html||'<div class="empty">Hali faoliyat yöq</div>'}
+ LOG.forEach(e=>{const d=new Date(e.at).toLocaleDateString(tx("ru-RU"),{day:"2-digit",month:"2-digit",year:"numeric"});if(d!==day){day=d;html+='<div class="mut" style="font-size:12px;font-weight:600;padding:16px 0 4px">'+d+'</div>'}html+=evHTML(e)});
+ $("actList").innerHTML=html||tx('<div class="empty">Hali faoliyat yöq</div>')}
 
 // ---------- dasturlar ----------
 function renderProd(){
  $("prodList").innerHTML=Object.entries(PROD).map(([p,n])=>{const ks=KEYS.filter(x=>x.product===p),act=ks.filter(x=>status(x)[0]==="ok").length,macs=ks.reduce((a,x)=>a+(x.machines||[]).length,0);
-  return '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:12px"><div style="width:38px;height:38px;border-radius:11px;background:'+col(p)+'22;display:flex;align-items:center;justify-content:center"><i class="dot" style="width:12px;height:12px;background:'+col(p)+'"></i></div><div><div style="font-size:16px;font-weight:600">'+esc(n)+'</div><div class="mut" style="font-size:12px;margin-top:2px">'+ks.length+' ta kalit · '+act+' faol · '+macs+' Mac</div></div></div>'+
-  '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn pri sm" data-newp="'+esc(p)+'">'+svg("plus","#0a0a0c",14)+'Kalit yaratiş</button>'+(DL[p]?'<a class="btn sec sm" style="text-decoration:none" href="'+esc(DL[p])+'" target="_blank" rel="noopener">'+svg("ext","#d1d1d6",14)+'Yuklab oliş sahifasi</a>':'<span class="mut2" style="font-size:12px;align-self:center">Yuklab oliş havolasi yöq</span>')+'<button class="btn sec sm" data-filter="'+esc(p)+'">Kalitlari</button></div></div>'}).join("")}
+  return '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:12px">'+logo(p,44)+'<div><div style="font-size:16px;font-weight:600">'+esc(n)+'</div><div class="mut" style="font-size:12px;margin-top:2px">'+ks.length+tx(' ta kalit · ')+act+tx(' faol · ')+macs+' Mac</div></div></div>'+
+  '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn pri sm" data-newp="'+esc(p)+'">'+svg("plus","#0a0a0c",14)+tx('Kalit yaratiş</button>')+(DL[p]?'<a class="btn sec sm" style="text-decoration:none" href="'+esc(DL[p])+'" target="_blank" rel="noopener">'+svg("ext","#d1d1d6",14)+tx('Yuklab oliş sahifasi</a>'):tx('<span class="mut2" style="font-size:12px;align-self:center">Yuklab oliş havolasi yöq</span>'))+'<button class="btn sec sm" data-filter="'+esc(p)+tx('">Kalitlari</button></div></div>')}).join("")}
 
 // ---------- xavfsizlik ----------
 async function loadSec(){try{SEC=await api("security")}catch(e){return}
  const left=SEC.until?Math.max(0,SEC.until-Date.now()):0;
- $("sessInfo").textContent=left>86400000?"Qurilma "+Math.round(left/86400000)+" kunga eslab qolingan":left?"Sessiya "+Math.max(1,Math.round(left/3600000))+" soatdan keyin tugaydi":"Sessiya faol";
+ $("sessInfo").textContent=left>86400000?tx("Qurilma ")+Math.round(left/86400000)+tx(" kunga eslab qolingan"):left?tx("Sessiya ")+Math.max(1,Math.round(left/3600000))+tx(" soatdan keyin tugaydi"):tx("Sessiya faol");
  if(VIEW==="sec")renderSec()}
 function pushState(){if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return"none";return Notification.permission}
 function isStandalone(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
 function renderSec(){
  const ps=pushState(),ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
- const pushBody=ps==="none"?(ios&&!isStandalone()?'<div class="mut" style="font-size:13px;line-height:1.5">iPhoneʼda bildirişnoma oliş uçun avval saytni ekranga qöşing: Safari → <b>Ulaşiş</b> → <b>Ekranga qöşiş</b>. Keyin şu yerdan yoqasiz.</div>':'<div class="mut" style="font-size:13px">Bu brauzer bildirişnomalarni qöllamaydi.</div>')
-  :ps==="denied"?'<div class="mut" style="font-size:13px;line-height:1.5">Bildirişnomalar brauzer sozlamalarida taqiqlangan. Sayt sozlamalaridan ruxsat bering.</div>'
-  :'<div class="mut" style="font-size:13px;line-height:1.5">Kalit faollaştirilganda, boşqa Macʼda sinab körilganda yoki admin kirganda xabar keladi.'+(SEC.push?' Ulangan qurilmalar: '+SEC.push+'.':'')+'</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pri sm" data-a="push-on">'+svg("bell","#0a0a0c",14)+'Şu qurilmada yoqiş</button><button class="btn sec sm" data-a="push-test">Sinov xabari</button><button class="btn sec sm" data-a="push-off">Öçiriş</button></div>';
+ const pushBody=ps==="none"?(ios&&!isStandalone()?tx('<div class="mut" style="font-size:13px;line-height:1.5">iPhoneʼda bildirişnoma oliş uçun avval saytni ekranga qöşing: Safari → <b>Ulaşiş</b> → <b>Ekranga qöşiş</b>. Keyin şu yerdan yoqasiz.</div>'):tx('<div class="mut" style="font-size:13px">Bu brauzer bildirişnomalarni qöllamaydi.</div>'))
+  :ps==="denied"?tx('<div class="mut" style="font-size:13px;line-height:1.5">Bildirişnomalar brauzer sozlamalarida taqiqlangan. Sayt sozlamalaridan ruxsat bering.</div>')
+  :tx('<div class="mut" style="font-size:13px;line-height:1.5">Kalit faollaştirilganda, boşqa Macʼda sinab körilganda yoki admin kirganda xabar keladi.')+(SEC.push?tx(' Ulangan qurilmalar: ')+SEC.push+'.':'')+'</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pri sm" data-a="push-on">'+svg("bell","#0a0a0c",14)+tx('Şu qurilmada yoqiş</button><button class="btn sec sm" data-a="push-test">Sinov xabari</button><button class="btn sec sm" data-a="push-off">Öçiriş</button></div>');
  $("secList").innerHTML=
- '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("shield","#4ade80",18)+'Ikki bosqiçli himoya</div><div class="mut" style="font-size:13px;margin-top:8px;line-height:1.5">Yoqilgan'+(SEC.twofaSince?" · "+dfmt(SEC.twofaSince)+" dan beri":"")+'. Telefon yöqolsa: GitHub → Actions → «Litsenziya serveri» → Run workflow → <b>reset_2fa</b>.</div></div>'+
- '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("lock","#d1d1d6",18)+'Faol qurilmalar</div><div class="mut" style="font-size:13px;margin-top:8px">'+(SEC.sessions||1)+' ta sessiya oçiq · '+esc($("sessInfo").textContent)+'</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn sec sm" data-a="logout-others">Boşqa qurilmalardan çiqiş</button><button class="btn sec sm" data-a="logout" style="color:var(--no)">Çiqiş</button></div></div>'+
- '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("bell","#d1d1d6",18)+'Bildirişnomalar</div><div style="margin-top:8px">'+pushBody+'</div></div>'+
- '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("phone","#d1d1d6",18)+'Dastur sifatida örnatiş</div><div class="mut" style="font-size:13px;margin-top:8px;line-height:1.55">'+(isStandalone()?"✓ Örnatilgan — dastur sifatida oçilgan.":"<b>iPhone:</b> Safari → Ulaşiş → Ekranga qöşiş.<br><b>Android:</b> Chrome → ⋮ → Ilovani örnatiş.<br><b>Mac:</b> Safari → Fayl → Dockʼga qöşiş (yoki Chrome → Örnatiş).")+'</div></div>';
+ '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("globe","#d1d1d6",18)+tx("Til")+' · '+(LANG==="en"?"Til":"Language")+'</div><div style="margin-top:14px">'+langSeg()+'</div></div>'+
+ '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("shield","#4ade80",18)+tx('Ikki bosqiçli himoya</div><div class="mut" style="font-size:13px;margin-top:8px;line-height:1.5">Yoqilgan')+(SEC.twofaSince?" · "+dfmt(SEC.twofaSince)+tx(" dan beri"):"")+tx('. Telefon yöqolsa: GitHub → Actions → «Litsenziya serveri» → Run workflow → <b>reset_2fa</b>.</div></div>')+
+ '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("lock","#d1d1d6",18)+tx('Faol qurilmalar</div><div class="mut" style="font-size:13px;margin-top:8px">')+(SEC.sessions||1)+tx(' ta sessiya oçiq · ')+esc($("sessInfo").textContent)+tx('</div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn sec sm" data-a="logout-others">Boşqa qurilmalardan çiqiş</button><button class="btn sec sm" data-a="logout" style="color:var(--no)">Çiqiş</button></div></div>')+
+ '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("bell","#d1d1d6",18)+tx('Bildirişnomalar</div><div style="margin-top:8px">')+pushBody+'</div></div>'+
+ '<div class="card" style="padding:20px"><div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600">'+svg("phone","#d1d1d6",18)+tx('Dastur sifatida örnatiş</div><div class="mut" style="font-size:13px;margin-top:8px;line-height:1.55">')+(isStandalone()?tx("✓ Örnatilgan — dastur sifatida oçilgan."):tx("<b>iPhone:</b> Safari → Ulaşiş → Ekranga qöşiş.<br><b>Android:</b> Chrome → ⋮ → Ilovani örnatiş.<br><b>Mac:</b> Safari → Fayl → Dockʼga qöşiş (yoki Chrome → Örnatiş)."))+'</div></div>';
 }
 function b64ToU8(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function pushOn(){
  // Ruxsat — bosish bilan darhol so'raladi (Safari foydalanuvchi harakatini yo'qotmasin)
  const permP=Notification.requestPermission();
- try{const perm=await permP;if(perm!=="granted"){toast("Ruxsat berilmadi");renderSec();return}
+ try{const perm=await permP;if(perm!=="granted"){toast(tx("Ruxsat berilmadi"));renderSec();return}
   const reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;
   const k=await api("push-key");const want=b64ToU8(k.key);let sub=await reg.pushManager.getSubscription();
   if(sub){const have=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
    if(!have||have.length!==want.length||have.some((v,i)=>v!==want[i])){await sub.unsubscribe();sub=null}}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(k.key)});
-  await api("push-sub",{sub:sub.toJSON()});toast("Bildirişnomalar yoqildi");loadSec();
- }catch(e){if(e.message!=="401")toast("Yoqib bölmadi")}
+  await api("push-sub",{sub:sub.toJSON()});toast(tx("Bildirişnomalar yoqildi"));loadSec();
+ }catch(e){if(e.message!=="401")toast(tx("Yoqib bölmadi"))}
 }
-async function pushOff(){try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await api("push-unsub",{endpoint:sub.endpoint});await sub.unsubscribe()}toast("Öçirildi");loadSec()}catch(e){}}
+async function pushOff(){try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await api("push-unsub",{endpoint:sub.endpoint});await sub.unsubscribe()}toast(tx("Öçirildi"));loadSec()}catch(e){}}
 
 // ---------- oyna ----------
 function openSheet(html){$("sheet").innerHTML=html;$("ov").classList.remove("hide");document.body.style.overflow="hidden"}
 function closeSheet(){$("ov").classList.add("hide");document.body.style.overflow=""}
 $("ov").addEventListener("click",e=>{if(e.target.id==="ov")closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
-const shead=t=>'<div class="shead"><div style="font-size:22px;font-weight:600">'+t+'</div><div style="flex:1"></div><button data-a="close" aria-label="Yopiş">'+svg("x","#8e8e98",20)+'</button></div>';
+const shead=t=>'<div class="shead"><div style="font-size:22px;font-weight:600">'+t+tx('</div><div style="flex:1"></div><button data-a="close" aria-label="Yopiş">')+svg("x","#8e8e98",20)+'</button></div>';
 function segHTML(name,opts,val){return '<div class="seg" style="display:flex" data-seg="'+name+'">'+opts.map(o=>'<button type="button" data-val="'+o[0]+'" class="'+(String(o[0])===String(val)?"on":"")+'">'+o[1]+'</button>').join("")+'</div>'}
 const segVal=n=>{const b=$("sheet").querySelector('[data-seg="'+n+'"] .on');return b?b.dataset.val:""};
 
 let NEWP="maxclean";
 function openCreate(p){NEWP=p||NEWP;if(!PROD[NEWP])NEWP=Object.keys(PROD)[0];
- openSheet(shead("Yangi kalit")+
- '<div class="lbl">Dastur</div><div class="pgrid">'+Object.entries(PROD).map(([k,n])=>'<button type="button" class="pbtn '+(k===NEWP?"on":"")+'" data-pick="'+esc(k)+'"><i class="dot" style="background:'+col(k)+'"></i>'+esc(n)+'</button>').join("")+'</div>'+
- '<div class="lbl">Kimga</div><input class="inp" id="cnote" maxlength="80" placeholder="Ism (ixtiyoriy)">'+
- '<div style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="lbl">Neçta Mac</div>'+segHTML("max",[[1,"1"],[2,"2"],[3,"3"],[5,"5"]],1)+'</div>'+
- '<div style="flex:1.4;min-width:240px"><div class="lbl">Muddat</div>'+segHTML("days",[[0,"Muddatsiz"],[7,"7 kun"],[30,"30 kun"],[365,"1 yil"]],0)+'</div></div>'+
- '<div style="display:flex;align-items:center;margin-top:18px"><div class="mut" style="font-size:13px">Neçta kalit</div><div style="flex:1"></div>'+segHTML("count",[[1,"1"],[5,"5"],[10,"10"]],1)+'</div>'+
- '<button class="btn pri" style="width:100%;height:46px;margin-top:22px;font-size:15px" data-a="create">'+svg("key","#0a0a0c",16)+'Yaratiş</button><div id="cres"></div>');
+ openSheet(shead(tx("Yangi kalit"))+
+ tx('<div class="lbl">Dastur</div><div class="pgrid">')+Object.entries(PROD).map(([k,n])=>'<button type="button" class="pbtn '+(k===NEWP?"on":"")+'" data-pick="'+esc(k)+'">'+logo(k,20)+esc(n)+'</button>').join("")+'</div>'+
+ tx('<div class="lbl">Kimga</div><input class="inp" id="cnote" maxlength="80" placeholder="Ism (ixtiyoriy)">')+
+ tx('<div style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="lbl">Neçta Mac</div>')+segHTML("max",[[1,"1"],[2,"2"],[3,"3"],[5,"5"]],1)+'</div>'+
+ tx('<div style="flex:1.4;min-width:240px"><div class="lbl">Muddat</div>')+segHTML("days",[[0,tx("Muddatsiz")],[7,tx("7 kun")],[30,tx("30 kun")],[365,tx("1 yil")]],0)+'</div></div>'+
+ tx('<div style="display:flex;align-items:center;margin-top:18px"><div class="mut" style="font-size:13px">Neçta kalit</div><div style="flex:1"></div>')+segHTML("count",[[1,"1"],[5,"5"],[10,"10"]],1)+'</div>'+
+ '<button class="btn pri" style="width:100%;height:46px;margin-top:22px;font-size:15px" data-a="create">'+svg("key","#0a0a0c",16)+tx('Yaratiş</button><div id="cres"></div>'));
  setTimeout(()=>{const n=$("cnote");if(n&&window.innerWidth>900)n.focus()},50)}
 async function doCreate(btn){btn.disabled=true;
  try{const j=await api("keys",{product:NEWP,note:$("cnote").value,max:segVal("max"),days:segVal("days"),count:segVal("count")});
-  if(!j.keys){toast("Xato");return}
+  if(!j.keys){toast(tx("Xato"));return}
   await load();const ks=j.keys.map(x=>findKey(x.key)||x);
   btn.classList.add("hide");
   $("cres").innerHTML=ks.length===1?
-   '<div class="res"><div style="font-size:12px;color:var(--ok);font-weight:600">✓ Yaratildi va nusxalandi</div><div class="mono" style="font-size:22px;font-weight:600;margin-top:8px;word-break:break-all">'+esc(ks[0].key)+'</div><div class="mut" style="font-size:12px;margin-top:10px;line-height:1.5;white-space:pre-line">'+esc(msg(ks[0]))+'</div></div>'+
-   '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn sec" style="flex:1" data-msg="'+esc(ks[0].key)+'">'+svg("copy","#d1d1d6",15)+'Xabarni nusxalaş</button><button class="btn tgb" style="flex:1" data-tg="'+esc(ks[0].key)+'">'+svg("tg","#fff",15)+'Telegramʼda yuboriş</button></div>'
-   :'<div class="res"><div style="font-size:12px;color:var(--ok);font-weight:600">✓ '+ks.length+' ta kalit yaratildi</div>'+ks.map(x=>'<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="mono" style="font-size:15px;font-weight:600">'+esc(x.key)+'</span><div style="flex:1"></div><button class="btn sec sm ic" data-msg="'+esc(x.key)+'">'+svg("copy","#d1d1d6",14)+'</button><button class="btn sec sm ic" data-tg="'+esc(x.key)+'">'+svg("tg","#5ac8fa",14)+'</button></div>').join("")+'</div>'+
-   '<button class="btn sec" style="width:100%;margin-top:14px" data-a="copyall">Hammasini nusxalaş</button>';
+   tx('<div class="res"><div style="font-size:12px;color:var(--ok);font-weight:600">✓ Yaratildi va nusxalandi</div><div class="mono" style="font-size:22px;font-weight:600;margin-top:8px;word-break:break-all">')+esc(ks[0].key)+'</div><div class="mut" style="font-size:12px;margin-top:10px;line-height:1.5;white-space:pre-line">'+esc(msg(ks[0]))+'</div></div>'+
+   '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn sec" style="flex:1" data-msg="'+esc(ks[0].key)+'">'+svg("copy","#d1d1d6",15)+tx('Xabarni nusxalaş</button><button class="btn tgb" style="flex:1" data-tg="')+esc(ks[0].key)+'">'+svg("tg","#fff",15)+tx('Telegramʼda yuboriş</button></div>')
+   :'<div class="res"><div style="font-size:12px;color:var(--ok);font-weight:600">✓ '+ks.length+tx(' ta kalit yaratildi</div>')+ks.map(x=>'<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="mono" style="font-size:15px;font-weight:600">'+esc(x.key)+'</span><div style="flex:1"></div><button class="btn sec sm ic" data-msg="'+esc(x.key)+'">'+svg("copy","#d1d1d6",14)+'</button><button class="btn sec sm ic" data-tg="'+esc(x.key)+'">'+svg("tg","#5ac8fa",14)+'</button></div>').join("")+'</div>'+
+   tx('<button class="btn sec" style="width:100%;margin-top:14px" data-a="copyall">Hammasini nusxalaş</button>');
   $("cres").dataset.keys=ks.map(x=>x.key).join(",");
-  if(ks.length===1)copy(msg(ks[0]),"Xabar nusxalandi");
+  if(ks.length===1)copy(msg(ks[0]),tx("Xabar nusxalandi"));
  }catch(e){}finally{btn.disabled=false}}
 
 function openDetail(k){const x=findKey(k);if(!x)return;const s=status(x),m=x.machines||[];
- openSheet('<div class="shead"><span class="tag t-'+s[0]+'">'+s[1]+'</span><div style="flex:1"></div><button data-a="close" aria-label="Yopiş">'+svg("x","#8e8e98",20)+'</button></div>'+
- '<div style="text-align:center;margin-top:6px"><div class="mono" style="font-size:22px;font-weight:600;word-break:break-all">'+esc(x.key)+'</div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:14px"><i class="dot" style="background:'+col(x.product)+'"></i>'+esc(pname(x.product))+'<span class="mut">· '+esc(x.note||"Ism yozilmagan")+'</span></div></div>'+
- '<div style="display:flex;gap:8px;margin-top:18px"><button class="btn sec" style="flex:1;height:44px" data-msg="'+esc(x.key)+'">'+svg("copy","#d1d1d6",15)+'Xabar</button><button class="btn tgb" style="flex:1;height:44px" data-tg="'+esc(x.key)+'">'+svg("tg","#fff",15)+'Telegram</button></div>'+
- '<div class="card list" style="margin-top:16px">'+[["Mac soni",m.length+" / "+x.max],["Muddat",x.expires?dfmt(x.expires)+(Date.now()>x.expires?" (ötgan)":""):"Muddatsiz"],["Yaratilgan",dfmt(x.created)]].map(r=>'<div class="li"><span class="mut">'+r[0]+'</span><div style="flex:1"></div><span>'+r[1]+'</span></div>').join("")+'</div>'+
- '<div class="mut" style="font-size:12px;margin:18px 4px 8px;letter-spacing:.3px">BOG\'LANGAN MAC\'LAR</div>'+
- (m.length?'<div class="card list">'+m.map(mm=>'<div class="li" style="gap:12px"><div style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center">'+svg("mac","#d1d1d6",17)+'</div><div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(mm.host||"Mac")+'</div><div class="mut" style="font-size:12px;margin-top:2px">Faollaşgan '+dfmt(mm.at)+' · aloqa '+ago(mm.seen||mm.at)+'</div></div><button class="btn sec sm" data-unbind="'+esc(mm.id)+'" data-k="'+esc(x.key)+'">Olib taşlaş</button></div>').join("")+'</div>':'<div class="card" style="padding:16px;border-radius:16px" ><span class="mut">Hali heç qaysi Macʼda faollaştirilmagan</span></div>')+
- '<div class="card list" style="margin-top:18px"><button class="li" data-edit="'+esc(x.key)+'">Tahrirlaş</button>'+(m.length?'<button class="li" data-do="reset" data-k="'+esc(x.key)+'">Barça Macʼlarni böşatiş</button>':'')+
- (x.revoked?'<button class="li" data-do="restore" data-k="'+esc(x.key)+'" style="color:var(--ok)">Tiklaş</button>':'<button class="li" data-do="revoke" data-k="'+esc(x.key)+'" style="color:var(--no)">Bekor qiliş</button>')+
- '<button class="li" data-do="delete" data-k="'+esc(x.key)+'" style="color:var(--no)">Butunlay öçiriş</button></div>')}
+ openSheet('<div class="shead"><span class="tag t-'+s[0]+'">'+s[1]+tx('</span><div style="flex:1"></div><button data-a="close" aria-label="Yopiş">')+svg("x","#8e8e98",20)+'</button></div>'+
+ '<div style="text-align:center;margin-top:6px"><div class="mono" style="font-size:22px;font-weight:600;word-break:break-all">'+esc(x.key)+'</div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:14px">'+logo(x.product,22)+esc(pname(x.product))+'<span class="mut">· '+esc(x.note||tx("Ism yozilmagan"))+'</span></div></div>'+
+ '<div style="display:flex;gap:8px;margin-top:18px"><button class="btn sec" style="flex:1;height:44px" data-msg="'+esc(x.key)+'">'+svg("copy","#d1d1d6",15)+tx('Xabar</button><button class="btn tgb" style="flex:1;height:44px" data-tg="')+esc(x.key)+'">'+svg("tg","#fff",15)+'Telegram</button></div>'+
+ '<div class="card list" style="margin-top:16px">'+[[tx("Mac soni"),m.length+" / "+x.max],[tx("Muddat"),x.expires?dfmt(x.expires)+(Date.now()>x.expires?tx(" (ötgan)"):""):tx("Muddatsiz")],[tx("Yaratilgan"),dfmt(x.created)]].map(r=>'<div class="li"><span class="mut">'+r[0]+'</span><div style="flex:1"></div><span>'+r[1]+'</span></div>').join("")+'</div>'+
+ tx('<div class="mut" style="font-size:12px;margin:18px 4px 8px;letter-spacing:.3px">BOG\'LANGAN MAC\'LAR</div>')+
+ (m.length?'<div class="card list">'+m.map(mm=>'<div class="li" style="gap:12px"><div style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center">'+svg("mac","#d1d1d6",17)+'</div><div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(mm.host||"Mac")+tx('</div><div class="mut" style="font-size:12px;margin-top:2px">Faollaşgan ')+dfmt(mm.at)+tx(' · aloqa ')+ago(mm.seen||mm.at)+'</div></div><button class="btn sec sm" data-unbind="'+esc(mm.id)+'" data-k="'+esc(x.key)+tx('">Olib taşlaş</button></div>')).join("")+'</div>':tx('<div class="card" style="padding:16px;border-radius:16px" ><span class="mut">Hali heç qaysi Macʼda faollaştirilmagan</span></div>'))+
+ '<div class="card list" style="margin-top:18px"><button class="li" data-edit="'+esc(x.key)+tx('">Tahrirlaş</button>')+(m.length?'<button class="li" data-do="reset" data-k="'+esc(x.key)+tx('">Barça Macʼlarni böşatiş</button>'):'')+
+ (x.revoked?'<button class="li" data-do="restore" data-k="'+esc(x.key)+tx('" style="color:var(--ok)">Tiklaş</button>'):'<button class="li" data-do="revoke" data-k="'+esc(x.key)+tx('" style="color:var(--no)">Bekor qiliş</button>'))+
+ '<button class="li" data-do="delete" data-k="'+esc(x.key)+tx('" style="color:var(--no)">Butunlay öçiriş</button></div>'))}
 
 function openEdit(k){const x=findKey(k);if(!x)return;
  const left=x.expires?Math.max(0,Math.ceil((x.expires-Date.now())/86400000)):0;
- const dopts=[[0,"Muddatsiz"],[7,"7 kun"],[30,"30 kun"],[90,"3 oy"],[365,"1 yil"]];
- openSheet(shead("Tahrirlaş")+'<div class="mono mut" style="margin-top:6px">'+esc(x.key)+'</div>'+
- '<div class="lbl">Kimga</div><input class="inp" id="enote" maxlength="80" value="'+esc(x.note||"")+'">'+
- '<div class="lbl">Neçta Mac</div>'+segHTML("emax",[[1,"1"],[2,"2"],[3,"3"],[5,"5"],[10,"10"]],[1,2,3,5,10].includes(x.max)?x.max:1)+
- '<div class="lbl">Muddat (bugundan boşlab)'+(left?' · hozir '+left+' kun qolgan':'')+'</div>'+segHTML("edays",[["keep","Özgarmasin"]].concat(dopts),"keep")+
- '<div style="display:flex;gap:10px;margin-top:24px"><button class="btn sec" style="flex:1" data-open="'+esc(x.key)+'">Bekor</button><button class="btn pri" style="flex:1" data-save="'+esc(x.key)+'">Saqlaş</button></div>')}
+ const dopts=[[0,tx("Muddatsiz")],[7,tx("7 kun")],[30,tx("30 kun")],[90,tx("3 oy")],[365,tx("1 yil")]];
+ openSheet(shead(tx("Tahrirlaş"))+'<div class="mono mut" style="margin-top:6px">'+esc(x.key)+'</div>'+
+ tx('<div class="lbl">Kimga</div><input class="inp" id="enote" maxlength="80" value="')+esc(x.note||"")+'">'+
+ tx('<div class="lbl">Neçta Mac</div>')+segHTML("emax",[[1,"1"],[2,"2"],[3,"3"],[5,"5"],[10,"10"]],[1,2,3,5,10].includes(x.max)?x.max:1)+
+ tx('<div class="lbl">Muddat (bugundan boşlab)')+(left?tx(' · hozir ')+left+tx(' kun qolgan'):'')+'</div>'+segHTML("edays",[["keep",tx("Özgarmasin")]].concat(dopts),"keep")+
+ '<div style="display:flex;gap:10px;margin-top:24px"><button class="btn sec" style="flex:1" data-open="'+esc(x.key)+tx('">Bekor</button><button class="btn pri" style="flex:1" data-save="')+esc(x.key)+tx('">Saqlaş</button></div>'))}
 async function saveEdit(k){const b={key:k,note:$("enote").value,max:segVal("emax")};const d=segVal("edays");if(d!=="keep")b.days=d;
- await api("update",b);toast("Saqlandi");await load();openDetail(k)}
+ await api("update",b);toast(tx("Saqlandi"));await load();openDetail(k)}
 
-async function act(a,k,extra){const conf={revoke:k+" bekor qilinsinmi? Dastur şu Macʼda işlamay qoladi.",reset:"Barça Macʼlar böşatilsinmi? Ular litsenziyani yöqotadi.",delete:k+" butunlay öçirilsinmi? Buni qaytarib bölmaydi.",unbind:"Bu Mac olib taşlansinmi?"};
+async function act(a,k,extra){const conf={revoke:k+tx(" bekor qilinsinmi? Dastur şu Macʼda işlamay qoladi."),reset:tx("Barça Macʼlar böşatilsinmi? Ular litsenziyani yöqotadi."),delete:k+tx(" butunlay öçirilsinmi? Buni qaytarib bölmaydi."),unbind:tx("Bu Mac olib taşlansinmi?")};
  if(conf[a]&&!confirm(conf[a]))return;
- await api(a,Object.assign({key:k},extra||{}));toast("Bajarildi");await load();
+ await api(a,Object.assign({key:k},extra||{}));toast(tx("Bajarildi"));await load();
  if(a==="delete")closeSheet();else openDetail(k)}
 
 // ---------- hodisalar ----------
 document.addEventListener("click",async e=>{
  const t=e.target.closest("button,a,[data-open]");if(!t)return;const d=t.dataset;
+ if(d.lang){if(d.lang!==LANG)setLang(d.lang);return}
  if(d.v){go(d.v);return}
  if(d.tab){TAB=d.tab;renderKeys();return}
- if(d.msg){e.stopPropagation();const x=findKey(d.msg);if(x)copy(msg(x),"Xabar nusxalandi");return}
+ if(d.msg){e.stopPropagation();const x=findKey(d.msg);if(x)copy(msg(x),tx("Xabar nusxalandi"));return}
  if(d.tg){e.stopPropagation();const x=findKey(d.tg);if(x)share(x);return}
  if(d.edit){e.stopPropagation();openEdit(d.edit);return}
  if(d.save){saveEdit(d.save);return}
@@ -468,13 +487,13 @@ document.addEventListener("click",async e=>{
   case "new":openCreate();break;
   case "close":closeSheet();break;
   case "create":doCreate(t);break;
-  case "copyall":{const ks=($("cres").dataset.keys||"").split(",").map(findKey).filter(Boolean);copy(ks.map(msg).join("\n\n"),"Nusxalandi");break}
+  case "copyall":{const ks=($("cres").dataset.keys||"").split(",").map(findKey).filter(Boolean);copy(ks.map(msg).join("\n\n"),tx("Nusxalandi"));break}
   case "csv":csv();break;
   case "logout":try{await api("logout",{})}catch(_){}setTok("");location.reload();break;
-  case "logout-others":if(confirm("Boşqa barça qurilmalardagi sessiyalar yopilsinmi?")){const j=await api("logout-others",{});toast((j.closed||0)+" ta sessiya yopildi");loadSec()}break;
+  case "logout-others":if(confirm(tx("Boşqa barça qurilmalardagi sessiyalar yopilsinmi?"))){const j=await api("logout-others",{});toast((j.closed||0)+tx(" ta sessiya yopildi"));loadSec()}break;
   case "push-on":pushOn();break;
   case "push-off":pushOff();break;
-  case "push-test":await api("push-test",{});toast("Yuborildi");break;
+  case "push-test":await api("push-test",{});toast(tx("Yuborildi"));break;
  }
 });
 $("q").addEventListener("input",renderKeys);
@@ -482,7 +501,7 @@ $("fp").addEventListener("change",renderKeys);
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="cnote"){const b=$("sheet").querySelector('[data-a="create"]');if(b&&!b.classList.contains("hide"))doCreate(b)}});
 
 function csv(){const q=v=>{let t=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
- const r=[["kalit","dastur","kimga","holat","mac_soni","max","yaratilgan","muddat","maclar"]].concat(KEYS.map(x=>[x.key,pname(x.product),x.note||"",status(x)[1],(x.machines||[]).length,x.max,dfmt(x.created),x.expires?dfmt(x.expires):"muddatsiz",(x.machines||[]).map(m=>m.host).join("; ")]));
+ const r=[LANG==="en"?["key","app","for","status","macs","max","created","expires","mac_names"]:["kalit","dastur","kimga","holat","mac_soni","max","yaratilgan","muddat","maclar"]].concat(KEYS.map(x=>[x.key,pname(x.product),x.note||"",status(x)[1],(x.machines||[]).length,x.max,dfmt(x.created),x.expires?dfmt(x.expires):tx("muddatsiz"),(x.machines||[]).map(m=>m.host).join("; ")]));
  const b=new Blob(["﻿"+r.map(l=>l.map(q).join(",")).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="max-kalitlar.csv";a.click()}
 
 // Ochiq turganda har 30 soniyada yangilash (faqat sahifa ko'rinib turganda)

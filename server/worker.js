@@ -5,6 +5,7 @@
 import ADMIN_PAGE from "./admin.html";
 import { ICON_180, ICON_192, ICON_512 } from "./icons.js";
 import { vapidKeys, notifyAll, subKey } from "./push.js";
+import { APP_ICONS } from "./appicons.js";
 
 // Sahifa bitta faylda yoziladi; skript CSP uchun alohida /admin.js sifatida beriladi
 const ADMIN_JS = ADMIN_PAGE.split("<script>")[1].split("</script>")[0];
@@ -249,6 +250,10 @@ export default {
     const ICONS = { "/icon-192.png": ICON_192, "/icon-512.png": ICON_512, "/apple-touch-icon.png": ICON_180 };
     if (ICONS[p]) {
       return new Response(Uint8Array.from(atob(ICONS[p]), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+    }
+    const ai = p.match(/^\/app\/([a-z]+)\.png$/);
+    if (ai && APP_ICONS[ai[1]]) {
+      return new Response(Uint8Array.from(atob(APP_ICONS[ai[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" } });
     }
     if (p === "/sw.js") {
       return new Response(SW_JS, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
