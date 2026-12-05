@@ -339,7 +339,9 @@ struct DashboardView: View {
     var headline: String {
         switch scan.phase {
         case .scanning: return T("Mac tekshirilmoqda…", "Checking your Mac…", "Проверяем Mac…")
-        case .results: return T("\(Format.bytes(scan.estimate)) bo'shatish mumkin", "\(Format.bytes(scan.estimate)) can be freed",
+        case .results:
+            if scan.nothingFound && !scan.canRun { return T("Mac'ingiz toza ✓", "Your Mac is clean ✓", "Ваш Mac чист ✓") }
+            return T("\(Format.bytes(scan.estimate)) bo'shatish mumkin", "\(Format.bytes(scan.estimate)) can be freed",
                                 "Можно освободить \(Format.bytes(scan.estimate))")
         case .running: return T("Bajarilmoqda…", "Working…", "Выполняется…")
         case .done: return scan.freedReal > 0
@@ -354,6 +356,15 @@ struct DashboardView: View {
         switch scan.phase {
         case .scanning: return scan.step
         case .running: return scan.step
+        case .results where scan.nothingFound && !scan.canRun:
+            let rest = scan.uncheckedJunk
+            if rest > 0 {
+                let b = Format.bytes(rest)
+                return T("Xavfsiz o'chiriladigan narsa qolmadi. «Tizim keraksizlari»da yana \(b) bor: ochiq ilovalar keshi, .dmg, iOS zaxiralari kabi — ular ataylab belgilanmagan, xohlasangiz o'zingiz ko'rib chiqing.",
+                         "Nothing left that's safe to remove automatically. System Junk has \(b) more — open apps' caches, .dmg files, iOS backups — left unchecked on purpose. Review them yourself if you like.",
+                         "Безопасно удалять больше нечего. В «Системном мусоре» ещё \(b): кэш открытых приложений, .dmg, резервные копии iOS — они не отмечены специально, проверьте их сами.")
+            }
+            return T("Tozalanadigan narsa topilmadi", "Nothing to clean right now", "Сейчас нечего чистить")
         case .results: return T("Keraksizlarni tanlang va «Bajarish»ni bosing — hammasi bir martada",
                                 "Pick what to include and press Run — everything at once",
                                 "Выберите нужное и нажмите «Выполнить» — всё за один раз")
@@ -413,8 +424,12 @@ struct DashboardView: View {
                     case .done:
                         SuccessBurst().transition(.scale.combined(with: .opacity))
                     case .results:
-                        BigScanButton(title: T("Bajarish", "Run", "Выполнить"), busy: false) { confirmRun = true }
-                            .disabled(!scan.canRun)
+                        if !scan.nothingFound || scan.canRun {
+                            BigScanButton(title: T("Bajarish", "Run", "Выполнить"), busy: false) { confirmRun = true }
+                                .disabled(!scan.canRun)
+                        } else {
+                            BigScanButton(title: T("Qayta tekshirish", "Scan again", "Проверить снова"), busy: false) { scan.scan() }
+                        }
                     case .running:
                         BigScanButton(title: "", busy: true) {}
                     case .idle:

@@ -51,6 +51,17 @@ final class SmartScanModel: ObservableObject {
         (doJunk ? junkSize : 0) + (doBrowsers ? browserSize : 0) + (doDev ? devSize : 0) + (doTrash ? trashSize : 0)
     }
 
+    /// Avtomatik tozalanadigan hech narsa topilmadi (snapshot va RAM — ixtiyoriy, hisobga kirmaydi)
+    var nothingFound: Bool { junkSize == 0 && browserSize == 0 && devSize == 0 && trashSize == 0 }
+
+    /// Ataylab belgilanmagan keraksizlar (Savatlar bundan mustasno)
+    var uncheckedJunk: Int64 {
+        let trashLocs = TrashInfo.locations().map { $0.path + "/" }
+        return m.junk.categories.flatMap(\.items)
+            .filter { !$0.selected && !trashLocs.contains(where: $0.url.path.hasPrefix) }
+            .reduce(Int64(0)) { $0 + $1.size }
+    }
+
     var canRun: Bool {
         (doJunk && junkSize > 0) || (doBrowsers && browserSize > 0) || (doDev && devSize > 0) || (doTrash && trashSize > 0)
             || (doSnapshots && snapshots > 0) || doRAM
