@@ -16,6 +16,7 @@ const enc = new TextEncoder();
 const PRODUCTS = {
   maxclean: "Max Clean", maxdock: "Max Dock", maxdownloader: "Max Downloader",
   maxplayer: "Max Player", maxplay: "Max Play", maxzwsp: "Max ZWSP", maxrelease: "Max Release",
+  maxcontrol: "Max Control",
 };
 const DOWNLOAD = {
   maxclean: "https://github.com/maxburonov/maxclean/releases/latest/",
