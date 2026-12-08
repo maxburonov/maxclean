@@ -147,6 +147,28 @@ async function sessionOK(req, env) {
 }
 async function readJSON(req) { try { return await req.json(); } catch { return {}; } }
 
+// ---------- Ilova yangilanishlari: litsenziyali Mac'lar yangi versiyani shu serverdan oladi ----------
+async function sha256hex(data) {
+  const d = await crypto.subtle.digest("SHA-256", typeof data === "string" ? enc.encode(data) : data);
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+/** Faqat faol litsenziyasi va shu Mac'i bor ilova yangilanish ola oladi. */
+async function appAuth(env, b) {
+  const k = normKey(b.key);
+  if (!/^[0-9a-f]{64}$/.test(String(b.machine || ""))) return json({ error: "bad-machine" }, 400);
+  if (!PRODUCTS[b.product]) return json({ error: "product" }, 400);
+  const rec = await env.DB.get(`key:${k}`, "json");
+  if (!rec || rec.revoked || expired(rec) || rec.product !== b.product) return json({ error: "denied" }, 403);
+  if (!(rec.machines || []).some((x) => x.id === b.machine)) return json({ error: "denied" }, 403);
+  return null;
+}
+/** Nashr qilish tokeni: bir marta olinadi, serverda faqat xeshi turadi. */
+async function publishOK(env, req) {
+  const h = await env.DB.get("cfg:publish");
+  const t = bearer(req);
+  return !!h && /^[0-9a-f]{64}$/.test(t) && safeEq(await sha256hex(t), h);
+}
+
 async function allKeys(env) {
   const out = [];
   let cursor;
@@ -231,6 +253,62 @@ export default {
       return json({ ok: true, revoked: false, expires: rec.expires || 0 });
     }
 
+    // ---------- Ilova yangilanishlari ----------
+    if (p === "/v1/app/latest" && req.method === "POST") {
+      const b = await readJSON(req);
+      const deny = await appAuth(env, b);
+      if (deny) return deny;
+      return json({ ok: true, meta: (await env.DB.get(`app:${b.product}:meta`, "json")) || null });
+    }
+    if (p === "/v1/app/chunk" && req.method === "POST") {
+      const b = await readJSON(req);
+      const deny = await appAuth(env, b);
+      if (deny) return deny;
+      const meta = await env.DB.get(`app:${b.product}:meta`, "json");
+      if (!meta || meta.build !== b.build) return json({ error: "gone" }, 404);
+      const buf = await env.DB.get(`app:${b.product}:${meta.build}:${Number(b.i) | 0}`, "arrayBuffer");
+      if (!buf) return json({ error: "missing" }, 404);
+      return new Response(buf, { headers: { "content-type": "application/octet-stream" } });
+    }
+    // Nashr qiluvchi Mac bir marta admin parolini beradi va token oladi (parol saqlanmaydi). Qayta olish: admin sahifada "app-reset".
+    if (p === "/v1/app/claim" && req.method === "POST") {
+      const ip = ipOf(req);
+      if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
+      const b = await readJSON(req);
+      if (!passOK(env, b.password)) { await failed(env, ip, ctx); return json({ error: "unauthorized" }, 401); }
+      if (await env.DB.get("cfg:publish")) return json({ error: "already" }, 409);
+      const tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
+      await env.DB.put("cfg:publish", await sha256hex(tok));
+      await log(env, "app-claim", "publish", { host: ip });
+      return json({ token: tok });
+    }
+    if (p === "/v1/app/publish" && req.method === "PUT") {
+      if (!(await publishOK(env, req))) return json({ error: "unauthorized" }, 401);
+      const product = url.searchParams.get("product");
+      const build = clean(url.searchParams.get("build"), 40);
+      const i = Number(url.searchParams.get("i")) | 0;
+      if (!PRODUCTS[product] || !/^[0-9a-f]{6,40}$/.test(build) || i < 0 || i > 40) return json({ error: "bad" }, 400);
+      const data = await req.arrayBuffer();
+      if (data.byteLength < 1 || data.byteLength > 20 * 1024 * 1024) return json({ error: "size" }, 413);
+      await env.DB.put(`app:${product}:${build}:${i}`, data, { expirationTtl: 60 * 86400 });
+      return json({ ok: true });
+    }
+    if (p === "/v1/app/commit" && req.method === "POST") {
+      if (!(await publishOK(env, req))) return json({ error: "unauthorized" }, 401);
+      const b = await readJSON(req);
+      if (!PRODUCTS[b.product] || !/^[0-9a-f]{6,40}$/.test(String(b.build)) || !/^[0-9a-f]{64}$/.test(String(b.sha256))) return json({ error: "bad" }, 400);
+      const n = Number(b.n) | 0;
+      for (let i = 0; i < n; i++) {
+        if (!(await env.DB.get(`app:${b.product}:${b.build}:${i}`, "arrayBuffer"))) return json({ error: "missing-chunk", i }, 409);
+      }
+      const old = await env.DB.get(`app:${b.product}:meta`, "json");
+      const meta = { build: b.build, count: Number(b.count) | 0, version: clean(b.version, 12), n, size: Number(b.size) | 0, sha256: b.sha256, notes: clean(b.notes, 400), at: now() };
+      await env.DB.put(`app:${b.product}:meta`, JSON.stringify(meta));
+      if (old && old.build !== b.build) for (let i = 0; i < (old.n || 0); i++) await env.DB.delete(`app:${b.product}:${old.build}:${i}`);
+      await log(env, "app-publish", b.product, { build: b.build, version: meta.version });
+      return json({ ok: true, meta });
+    }
+
     // ---------- Admin ----------
     if (p === "/" || p === "/admin") {
       return new Response(ADMIN_HTML, { headers: {
@@ -307,6 +385,7 @@ export default {
 
     if (!(await sessionOK(req, env))) return json({ error: "unauthorized" }, 401);
 
+    if (a === "app-reset" && req.method === "POST") { await env.DB.delete("cfg:publish"); await log(env, "app-reset", "publish"); return json({ ok: true }); }
     if (a === "logout") { await env.DB.delete(`sess:${bearer(req)}`); return json({ ok: true }); }
     if (a === "security") {
       const l = await env.DB.list({ prefix: "sess:" });
