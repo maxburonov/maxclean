@@ -131,13 +131,18 @@ struct PanelGroup: Identifiable {
 
 struct RootView: View {
     @ObservedObject var license = LicenseModel.shared
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        if license.isValid {
-            MainShell()
-        } else {
-            ActivationView()
+        Group {
+            if license.isValid {
+                MainShell()
+            } else {
+                ActivationView()
+            }
         }
+        // Litsenziyasiz holatda ham «Ochish» tugmasi oyna ocha olsin (Dock belgisi oynasiz qolmasin)
+        .onAppear { AppModels.shared.openMain = { openWindow(id: "main") } }
     }
 }
 

@@ -70,7 +70,7 @@ enum DiskAnalyzer {
             ("/developer/xcode", T("Xcode fayllari (DerivedData, qurilma fayllari) — xavfsiz tozalanadi.",
                                    "Xcode files (DerivedData, device support) — safe to clean.",
                                    "Файлы Xcode (DerivedData и др.) — можно очистить."), true, .junk),
-            ("com.docker.docker", T("Docker obrazlari. Docker Desktop → Troubleshoot → Clean / Purge data.",
+            ("com.docker.docker", T("Docker obrazlari. Docker Desktop → Troubleşoot → Clean / Purge data.",
                                     "Docker images. Docker Desktop → Troubleshoot → Clean / Purge data.",
                                     "Образы Docker. Docker Desktop → Troubleshoot → Clean / Purge data."), false, nil),
             ("mobile documents", T("iCloud Drive fayllari. iCloud sozlamalarida «Optimize Mac Storage»ni yoqing.",
@@ -247,9 +247,9 @@ final class DiskAnalyzerModel: ObservableObject {
     /// Time Machine lokal snapshotlarini o'chiradi (parol so'raladi).
     func deleteSnapshots() {
         let before = SystemStats.diskDetailed().free
-        let r = Admin.run("tmutil deletelocalsnapshots / ; tmutil thinlocalsnapshots / 999999999999 4 ; true")
-        guard r.ok else { message = r.out; return }
         Task {
+            let r = await Admin.runAsync("tmutil deletelocalsnapshots / ; tmutil thinlocalsnapshots / 999999999999 4 ; true")
+            guard r.ok else { message = r.out; return }
             var after = SystemStats.diskDetailed().free
             for _ in 0..<10 {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)

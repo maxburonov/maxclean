@@ -212,7 +212,9 @@ enum DuplicateFinder {
         while true {
             let want = limit.map { min(chunk, $0 - read) } ?? chunk
             if want <= 0 { break }
-            guard let data = try? h.read(upToCount: want), !data.isEmpty else { break }
+            let chunkData: Data?
+            do { chunkData = try h.read(upToCount: want) } catch { return nil }   // o'qish xatosi — fayl "bir xil" hisoblanmasin
+            guard let data = chunkData, !data.isEmpty else { break }
             hasher.update(data: data)
             read += data.count
         }
@@ -222,7 +224,7 @@ enum DuplicateFinder {
     static func find(root: URL, minSize: Int64) -> [DuplicateGroup] {
         let rootPath = root.path
         var bySize: [Int64: [FileEntry]] = [:]
-        var seenInodes = Set<UInt64>()
+        var seenInodes = Set<String>()
         FS.walk(rootPath) { path, name, st, isDir in
             if isDir {
                 if WalkRules.skipDir(path, name: name, root: rootPath) { return false }
@@ -234,7 +236,7 @@ enum DuplicateFinder {
             let size = Int64(st.st_size)
             guard size >= minSize else { return true }
             // Hardlink'lar bir xil fayl — dublikat emas
-            guard seenInodes.insert(UInt64(st.st_ino)).inserted else { return true }
+            guard seenInodes.insert("\(st.st_dev):\(st.st_ino)").inserted else { return true }
             bySize[size, default: []].append(FileEntry(url: URL(fileURLWithPath: path), size: size,
                                                        modified: FS.date(st.st_mtimespec), selected: false))
             return true
@@ -252,7 +254,7 @@ enum DuplicateFinder {
                 }
                 for var g in byFull.values where g.count > 1 {
                     // Eng eski nusxa (asl) saqlanadi, qolganlari belgilanadi
-                    g.sort { ($0.modified ?? .distantPast) < ($1.modified ?? .distantPast) }
+                    g.sort { ($0.modified ?? .distantPast, $0.url.path) < ($1.modified ?? .distantPast, $1.url.path) }
                     for i in g.indices { g[i].selected = i != 0 }
                     groups.append(DuplicateGroup(files: g, size: size))
                 }

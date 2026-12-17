@@ -137,6 +137,7 @@ final class SmartScanModel: ObservableObject {
             }.value
             async let snaps = Task.detached(priority: .utility) { DiskAnalyzer.snapshotCount() }.value
 
+            await settle { m.dev.scanning }
             let devAll = await dev
             m.dev.items = devAll.map { e in
                 var e = e
@@ -238,7 +239,7 @@ final class SmartScanModel: ObservableObject {
             if !admin.isEmpty {
                 step = T("Parol söralmoqda…", "Asking for your password…", "Запрос пароля…")
                 try? await Task.sleep(nanoseconds: 150_000_000) // matn ekranda ko'rinsin
-                let r = Admin.run(admin.joined(separator: " ; ") + " ; true")
+                let r = await Admin.runAsync(admin.joined(separator: " ; ") + " ; true")
                 if r.ok {
                     if doSnapshots, snapshots > 0 {
                         let left = await Task.detached { DiskAnalyzer.snapshotCount() }.value
@@ -257,11 +258,12 @@ final class SmartScanModel: ObservableObject {
             // 5) Haqiqiy natija: APFS joyni biroz kechikib qaytaradi — 10 s gacha kutamiz
             step = T("Natija ölçanmoqda…", "Measuring the result…", "Измеряем результат…")
             var after = SystemStats.diskDetailed().free
-            for _ in 0..<10 {
+            var calm = 0
+            for _ in 0..<14 {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 let n = SystemStats.diskDetailed().free
-                if n <= after { break }
-                after = n
+                // APFS joyni kechikib qaytaradi — joy 3 soniya ketma-ket o'smay qolsa, natija tayyor
+                if n > after { after = n; calm = 0 } else { calm += 1; if calm >= 3 { break } }
             }
             freedReal = max(after - before, 0)
             step = ""
