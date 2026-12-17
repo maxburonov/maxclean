@@ -148,6 +148,23 @@ enum Shell {
 }
 
 enum Admin {
+    /// Xuddi shu, lekin interfeysni qotirmaydi: osascript alohida jarayonda ishlaydi (uzoq `tmutil`/`rm -rf` ham oynani to'xtatmaydi).
+    static func runAsync(_ command: String) async -> (ok: Bool, out: String) {
+        await Task.detached(priority: .userInitiated) { () -> (ok: Bool, out: String) in
+            let escaped = command
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+            let source = "do shell script \"\(escaped)\" with administrator privileges"
+            let r = Shell.run("/usr/bin/osascript", ["-e", source])
+            let out = r.out.trimmingCharacters(in: .whitespacesAndNewlines)
+            if r.status == 0 { return (true, out) }
+            if out.isEmpty || out.contains("(-128)") || out.localizedCaseInsensitiveContains("canceled") {
+                return (false, T("Bekor qilindi", "Cancelled", "Отменено"))
+            }
+            return (false, out)
+        }.value
+    }
+
     /// macOS parol oynasi bilan root huquqida buyruq bajaradi.
     @MainActor
     static func run(_ command: String) -> (ok: Bool, out: String) {
@@ -192,6 +209,15 @@ enum Safety {
         if p.hasPrefix("/Volumes/"), p.hasSuffix("/.Trashes") || p.hasSuffix("/.Trashes/\(getuid())") { return true }
         if protectedPrefixes.contains(where: { p == $0 || p.hasPrefix($0 + "/") }) { return true }
         if p.hasPrefix(h + "/Library/Keychains") { return true }
+        // Shaxsiy ma'lumotlar: pochta, xabarlar, Safari, iCloud Drive va bulut papkalari
+        for q in ["/Library/Mail", "/Library/Messages", "/Library/Mobile Documents", "/Library/CloudStorage"]
+        where p == h + q || p.hasPrefix(h + q + "/") { return true }
+        // Safari: faqat tarix fayllari (History.db…) brauzer bo'limi orqali tozalanadi, qolganiga (xatcho'p, Reading List) tegilmaydi
+        let safari = h + "/Library/Safari"
+        if p == safari || (p.hasPrefix(safari + "/") && !url.lastPathComponent.hasPrefix("History.db")) { return true }
+        if p.hasPrefix(h + "/Library/Group Containers/group.com.apple.") { return true }
+        // Foto, Musiqa va TV kutubxonalari — bitta galochka bilan butunlay o'chib ketmasin
+        if ["photoslibrary", "musiclibrary", "tvlibrary", "photolibrary"].contains(url.pathExtension.lowercased()) { return true }
         // Oq ro'yxatdagi papka yoki uni o'z ichiga olgan ota-papka ham himoyalanadi
         if whitelist().contains(where: { p == $0 || p.hasPrefix($0 + "/") || $0.hasPrefix(p + "/") }) { return true }
         let real = url.resolvingSymlinksInPath().path

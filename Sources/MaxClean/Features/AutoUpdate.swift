@@ -245,7 +245,7 @@ final class AutoUpdater: ObservableObject {
                     // Siz ilovada ishlayotganda (oyna ochiq) o'zi yopilib qolmasin
                     if self.autoInstall, self.isAvailable, Installer.canSelfUpdate(),
                        !NSApp.windows.contains(where: { AppModels.isMainWindow($0) && $0.isVisible }) {
-                        await self.install()
+                        await self.install(silent: true)
                     }
                 }
                 try? await Task.sleep(nanoseconds: 12 * 3_600_000_000_000)
@@ -278,7 +278,7 @@ final class AutoUpdater: ObservableObject {
         }
     }
 
-    func install() async {
+    func install(silent: Bool = false) async {
         guard let r = release else { return }
         guard Installer.canSelfUpdate() else {
             state = .failed(T("Max Cleanʼni Applications papkasiga köçirib, öşa yerdan oçing",
@@ -300,11 +300,15 @@ final class AutoUpdater: ObservableObject {
             let version = r.version
             let staged = try await Task.detached { try Installer.stage(dmg: dmg, expectedVersion: version) }.value
             try? FileManager.default.removeItem(at: dmg)
+            // Yangi nusxa jim ochilsin (oyna va Dock belgisisiz) — belgi aynan almashtirishdan oldin qo'yiladi
+            if silent { UserDefaults.standard.set(Date(), forKey: "silentRelaunch") }
             try Installer.replaceAndRelaunch(with: staged)
         } catch Installer.InstallError.wrongApp {
+            UserDefaults.standard.removeObject(forKey: "silentRelaunch")
             state = .failed(T("Yuklangan fayl Max Clean emas — örnatilmadi", "The download isn't Max Clean — not installed",
                               "Загруженный файл — не Max Clean, установка отменена"))
         } catch {
+            UserDefaults.standard.removeObject(forKey: "silentRelaunch")
             state = .failed(T("Yangilab bölmadi: \(error.localizedDescription)", "Update failed: \(error.localizedDescription)",
                               "Не удалось обновить: \(error.localizedDescription)"))
         }

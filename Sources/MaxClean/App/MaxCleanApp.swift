@@ -131,13 +131,18 @@ struct PanelGroup: Identifiable {
 
 struct RootView: View {
     @ObservedObject var license = LicenseModel.shared
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        if license.isValid {
-            MainShell()
-        } else {
-            ActivationView()
+        Group {
+            if license.isValid {
+                MainShell()
+            } else {
+                ActivationView()
+            }
         }
+        // Litsenziyasiz holatda ham «Ochish» tugmasi oyna ocha olsin (Dock belgisi oynasiz qolmasin)
+        .onAppear { AppModels.shared.openMain = { openWindow(id: "main") } }
     }
 }
 
@@ -163,7 +168,12 @@ struct MainShell: View {
         .ignoresSafeArea()
         .onAppear {
             models.openMain = { openWindow(id: "main") }
-            NSApp.setActivationPolicy(.regular)
+            DispatchQueue.main.async {
+                // Oyna haqiqatan ko'rinib turgandagina Dock belgisi (yopilgan oyna belgi qaytarmasin)
+                if !models.quietHiding, NSApp.windows.contains(where: { AppModels.isMainWindow($0) && $0.isVisible }) {
+                    NSApp.setActivationPolicy(.regular)
+                }
+            }
         }
         .onReceive(models.$requestedPanel) { p in
             guard let p else { return }
@@ -370,9 +380,9 @@ struct DashboardView: View {
                                 "Выберите нужное и нажмите «Выполнить» — всё за один раз")
         case .done: return T("Bu — taxmin emas, diskda ölçangan haqiqiy natija", "Measured on disk — not an estimate",
                              "Измерено на диске — не оценка")
-        case .idle: return T("Bitta tugma: keraksiz fayllar, Savat, snapshotlar, RAM, himoya, yangilanişlar va disk tahlili",
-                             "One click: junk, Trash, snapshots, RAM, protection, updates and disk analysis",
-                             "Одна кнопка: мусор, Корзина, снимки, RAM, защита, обновления и анализ диска")
+        case .idle: return T("Bitta tugma: keraksiz fayllar, brauzerlar, Savat, snapshotlar, RAM, himoya, yangilanişlar, katta fayllar, dublikatlar va disk tahlili",
+                             "One click: junk, browsers, Trash, snapshots, RAM, protection, updates, large files, duplicates and disk analysis",
+                             "Одна кнопка: мусор, браузеры, Корзина, снимки, RAM, защита, обновления, большие файлы, дубликаты и анализ диска")
         }
     }
 

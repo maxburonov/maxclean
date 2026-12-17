@@ -247,9 +247,9 @@ final class DiskAnalyzerModel: ObservableObject {
     /// Time Machine lokal snapshotlarini o'chiradi (parol so'raladi).
     func deleteSnapshots() {
         let before = SystemStats.diskDetailed().free
-        let r = Admin.run("tmutil deletelocalsnapshots / ; tmutil thinlocalsnapshots / 999999999999 4 ; true")
-        guard r.ok else { message = r.out; return }
         Task {
+            let r = await Admin.runAsync("tmutil deletelocalsnapshots / ; tmutil thinlocalsnapshots / 999999999999 4 ; true")
+            guard r.ok else { message = r.out; return }
             var after = SystemStats.diskDetailed().free
             for _ in 0..<10 {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)

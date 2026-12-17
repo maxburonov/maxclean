@@ -39,6 +39,48 @@ final class AppModels: ObservableObject {
 
     var keepInDock: Bool { UserDefaults.standard.bool(forKey: "keepInDock") }
 
+    /// Kompyuter yoqilganda avtomatik ochilganmi (Dock'da turib olmasin uchun)
+    static func launchedAtLogin() -> Bool {
+        guard let ev = NSAppleEventManager.shared().currentAppleEvent,
+              let d = ev.paramDescriptor(forKeyword: AEKeyword(0x70726474)) else { return false }   // 'prdt'
+        return d.enumCodeValue == OSType(0x6C676974)                                               // 'lgit'
+    }
+
+    /// Login yoki jim-jit avto-yangilanishdan keyin ochilganda oyna va Dock belgisi ko'rinmasligi kerak
+    static func quietLaunch() -> Bool {
+        if launchedAtLogin() { return true }
+        if let d = UserDefaults.standard.object(forKey: "silentRelaunch") as? Date {
+            UserDefaults.standard.removeObject(forKey: "silentRelaunch")
+            return Date().timeIntervalSince(d) < 300
+        }
+        return false
+    }
+
+    /// Yashirish tugaguncha oyna "key" bo'lsa ham Dock belgisi qaytib chiqmasin
+    var quietHiding = false
+
+    /// SwiftUI oynani biroz kechroq yaratadi — 10 soniyagacha urinib ko'ramiz
+    func hideMainAtLogin(attempt: Int = 0) {
+        guard !keepInDock, quietHiding else { quietHiding = false; return }
+        let wins = NSApp.windows.filter { AppModels.isMainWindow($0) }
+        if wins.isEmpty {
+            if attempt < 40 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.hideMainAtLogin(attempt: attempt + 1) } }
+            else { quietHiding = false }
+            return
+        }
+        wins.forEach { $0.close() }
+        NSApp.setActivationPolicy(.accessory)
+        quietHiding = false
+    }
+
+    /// Oyna yig'ilganda (minimize) yoki ilova yashirilganda — oyna yopiladi, belgi Dock'dan yo'qoladi
+    func dismissToMenuBar() {
+        guard !keepInDock else { return }
+        let wins = NSApp.windows.filter { AppModels.isMainWindow($0) }
+        for w in wins { if w.isMiniaturized { w.deminiaturize(nil) }; w.close() }
+        NSApp.setActivationPolicy(.accessory)
+    }
+
     private var servicesStarted = false
     /// Fondagi ishlar (avto-tozalash, ogohlantirishlar) — faqat litsenziya bo'lsa
     func startLicensedServices() {
@@ -48,13 +90,18 @@ final class AppModels: ObservableObject {
     }
 
     func showMain(panel: Panel? = nil) {
+        quietHiding = false
         NSApp.setActivationPolicy(.regular)
         if let w = NSApp.windows.first(where: { AppModels.isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) {
             if w.isMiniaturized { w.deminiaturize(nil) }
             w.makeKeyAndOrderFront(nil)
+        } else if let o = openMain {
+            o()
         } else {
-            openMain?()
+            // Oyna hali yaratilmagan (login'da yopilgan) — tizimdan «qayta ochish» so'raymiz, SwiftUI oynani yaratadi
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
         }
+        NSApp.unhide(nil)
         NSApp.activate(ignoringOtherApps: true)
         if let panel { requestedPanel = panel }
     }
@@ -84,6 +131,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         m.updater.startBackground()
         if LicenseModel.shared.isValid { m.startLicensedServices() }
         LicenseModel.shared.recheckIfNeeded()
+        // Info.plist'da LSUIElement — Dock belgisi faqat oyna ochiq bo'lganda. Login'da oyna ham ochilmaydi.
+        if AppModels.quietLaunch(), LicenseModel.shared.isValid, !m.keepInDock {
+            m.quietHiding = true
+            m.hideMainAtLogin()
+        } else {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = item.button {
@@ -125,9 +180,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         observers.append(nc.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
             let obj = note.object
             Task { @MainActor in
-                guard let w = obj as? NSWindow, AppModels.isMainWindow(w) else { return }
+                guard let w = obj as? NSWindow, AppModels.isMainWindow(w), w.isVisible else { return }
+                if AppModels.shared.quietHiding { return }
                 if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
             }
+        })
+        observers.append(nc.addObserver(forName: NSWindow.didMiniaturizeNotification, object: nil, queue: .main) { note in
+            let obj = note.object
+            Task { @MainActor in
+                guard let w = obj as? NSWindow, AppModels.isMainWindow(w) else { return }
+                try? await Task.sleep(nanoseconds: 350_000_000)   // yig'ilish animatsiyasi tugasin
+                guard w.isMiniaturized else { return }            // bu orada Dock'dan qaytarilgan bo'lsa — tegmaymiz
+                AppModels.shared.dismissToMenuBar()
+            }
+        })
+        observers.append(nc.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in AppModels.shared.dismissToMenuBar() }
         })
     }
 

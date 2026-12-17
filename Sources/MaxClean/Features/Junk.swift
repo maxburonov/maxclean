@@ -120,7 +120,7 @@ extension JunkSpec {
                  defaultSelected: false),
         JunkSpec(name: T("Savat", "Trash", "Корзина"), icon: "trash",
                  detail: T("Savatdagi fayllar", "Files in the Trash", "Файлы в Корзине"),
-                 roots: ["~/.Trash"], mode: .children),
+                 roots: ["~/.Trash"], mode: .children, defaultSelected: false),
         // Tashqi disklar (masalan T9) savati — ichki diskda joy bo'shatmaydi, shuning uchun avtomatik tanlanmaydi
         JunkSpec(name: T("Taşqi disklar savati", "External disks' Trash", "Корзина внешних дисков"), icon: "externaldrive",
                  detail: T("T9 kabi disklardagi Savat — öşa diskda joy böşatadi",
@@ -325,8 +325,21 @@ final class JunkModel: ObservableObject {
     @discardableResult
     func clean(rescan: Bool = true) -> Task<Void, Never>? {
         guard maxLicensed() else { return nil }
-        let entries = categories.flatMap { $0.items.filter(\.selected) }
-        guard !entries.isEmpty else { return nil }
+        // Skanerlashdan keyin ochilgan ilovalar keshiga tegmaymiz (Savatdagilar bundan mustasno)
+        let ctx = SmartContext.current()
+        let trashRoots = TrashInfo.locations().map { $0.path + "/" }
+        var busy = 0
+        let entries = categories.flatMap { $0.items.filter(\.selected) }.filter { e in
+            if trashRoots.contains(where: e.url.path.hasPrefix) { return true }
+            if ctx.inUse(e.url) != nil { busy += 1; return false }
+            return true
+        }
+        guard !entries.isEmpty else {
+            if busy > 0 { message = T("Ilovalar oçiq bölgani uçun \(busy) ta element ötkazildi — ularni yopib, qayta urining",
+                                      "\(busy) items skipped because their apps are open — quit them and try again",
+                                      "Пропущено элементов: \(busy) — их приложения открыты, закройте и повторите") }
+            return nil
+        }
         let permanent = UserDefaults.standard.object(forKey: "junkPermanent") as? Bool ?? true
         // O'rnatuvchilar va iOS backup'lar har doim faqat Savatga (qaytarib olish mumkin)
         let trashOnly = ["~/Downloads", "~/Library/Application Support/MobileSync/Backup"].map { FS.expand($0).path + "/" }
@@ -360,6 +373,7 @@ final class JunkModel: ObservableObject {
                     "\(Format.bytes(r.permanentFreed)) freed, \(Format.bytes(toTrash)) moved to Trash.",
                     "Освобождено \(Format.bytes(r.permanentFreed)), \(Format.bytes(toTrash)) — в Корзине.")
                 : T("\(Format.bytes(r.freed)) böşatildi (\(r.removed) ta element).", "\(Format.bytes(r.freed)) freed (\(r.removed) items).", "Освобождено \(Format.bytes(r.freed)) (\(r.removed) элем.).")
+            if busy > 0 { text += T(" \(busy) ta element ilova oçiq bölgani uçun ötkazildi.", " \(busy) skipped (app is open).", " Пропущено: \(busy) (приложение открыто).") }
             if !r.failed.isEmpty { text += T(" \(r.failed.count) tasi öçmadi (band yoki ruxsat yöq).", " \(r.failed.count) couldn't be removed (in use or no permission).", " \(r.failed.count) не удалено (занято или нет доступа).") }
             self.message = text
             self.scanning = false

@@ -130,13 +130,15 @@ final class MemoryModel: ObservableObject {
 
     func freeRAM() {
         let before = mem.used
-        let r = Admin.run("/usr/sbin/purge")
-        if r.ok {
-            mem = SystemStats.memory()
-            let freed = before > mem.used ? before - mem.used : 0
-            message = T("RAM böşatildi: \(Format.mem(freed))", "RAM freed: \(Format.mem(freed))", "Освобождено RAM: \(Format.mem(freed))")
-        } else {
-            message = r.out
+        Task {
+            let r = await Admin.runAsync("/usr/sbin/purge")
+            if r.ok {
+                mem = SystemStats.memory()
+                let freed = before > mem.used ? before - mem.used : 0
+                message = T("RAM böşatildi: \(Format.mem(freed))", "RAM freed: \(Format.mem(freed))", "Освобождено RAM: \(Format.mem(freed))")
+            } else {
+                message = r.out
+            }
         }
     }
 
@@ -269,9 +271,12 @@ final class MaintenanceModel: ObservableObject {
         guard maxLicensed() else { return }
         status[t.id] = .running
         if t.admin {
-            let r = Admin.run(t.command)
-            status[t.id] = r.ok ? .done(r.out) : .failed(r.out)
-            History.add("XIZMAT\t\(t.title)\t\(r.ok ? "OK" : "XATO")")
+            let cmd = t.command, title = t.title, id = t.id
+            Task {
+                let r = await Admin.runAsync(cmd)
+                self.status[id] = r.ok ? .done(r.out) : .failed(r.out)
+                History.add("XIZMAT\t\(title)\t\(r.ok ? "OK" : "XATO")")
+            }
         } else {
             let cmd = t.command
             Task {
