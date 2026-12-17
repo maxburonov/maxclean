@@ -418,9 +418,15 @@ enum DevScanner {
                 let url = URL(fileURLWithPath: path)
                 let size = FS.allocatedSize(of: url)
                 let mod = FS.date(st.st_mtimespec)
+                // Papkaning o'z vaqti loyiha ustida ishlansa ham o'zgarmaydi — loyiha fayllarining eng yangi vaqtini ham olamiz
+                var last = mod
+                for f in ["package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "Podfile.lock", "Cargo.lock",
+                          "Package.resolved", "build.gradle", "build.gradle.kts", ".git/index", ".git/HEAD"] {
+                    if let d = (try? FileManager.default.attributesOfItem(atPath: parent + "/" + f))?[.modificationDate] as? Date, d > last { last = d }
+                }
                 if size > 0 {
-                    out.append(FileEntry(url: url, size: size, modified: mod,
-                                         selected: mod < monthAgo,
+                    out.append(FileEntry(url: url, size: size, modified: last,
+                                         selected: last < monthAgo,
                                          note: "\(kind) · \(shortPath(URL(fileURLWithPath: parent)))"))
                 }
                 return false

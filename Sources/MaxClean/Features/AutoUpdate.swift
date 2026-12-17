@@ -245,6 +245,8 @@ final class AutoUpdater: ObservableObject {
                     // Siz ilovada ishlayotganda (oyna ochiq) o'zi yopilib qolmasin
                     if self.autoInstall, self.isAvailable, Installer.canSelfUpdate(),
                        !NSApp.windows.contains(where: { AppModels.isMainWindow($0) && $0.isVisible }) {
+                        // Yangi nusxa ochilganda oyna va Dock belgisi chiqmasin
+                        UserDefaults.standard.set(Date(), forKey: "silentRelaunch")
                         await self.install()
                     }
                 }

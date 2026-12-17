@@ -46,15 +46,38 @@ final class AppModels: ObservableObject {
         return d.enumCodeValue == OSType(0x6C676974)                                               // 'lgit'
     }
 
-    /// Login'da ochilganda oyna va Dock belgisini yashiradi (SwiftUI oynani biroz kechroq yaratadi — bir necha urinish)
+    /// Login yoki jim-jit avto-yangilanishdan keyin ochilganda oyna va Dock belgisi ko'rinmasligi kerak
+    static func quietLaunch() -> Bool {
+        if launchedAtLogin() { return true }
+        if let d = UserDefaults.standard.object(forKey: "silentRelaunch") as? Date {
+            UserDefaults.standard.removeObject(forKey: "silentRelaunch")
+            return Date().timeIntervalSince(d) < 300
+        }
+        return false
+    }
+
+    /// Yashirish tugaguncha oyna "key" bo'lsa ham Dock belgisi qaytib chiqmasin
+    var quietHiding = false
+
+    /// SwiftUI oynani biroz kechroq yaratadi — 10 soniyagacha urinib ko'ramiz
     func hideMainAtLogin(attempt: Int = 0) {
-        guard !keepInDock else { return }
+        guard !keepInDock, quietHiding else { quietHiding = false; return }
         let wins = NSApp.windows.filter { AppModels.isMainWindow($0) }
         if wins.isEmpty {
-            if attempt < 8 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.hideMainAtLogin(attempt: attempt + 1) } }
+            if attempt < 40 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.hideMainAtLogin(attempt: attempt + 1) } }
+            else { quietHiding = false }
             return
         }
         wins.forEach { $0.close() }
+        NSApp.setActivationPolicy(.accessory)
+        quietHiding = false
+    }
+
+    /// Oyna yig'ilganda (minimize) yoki ilova yashirilganda — oyna yopiladi, belgi Dock'dan yo'qoladi
+    func dismissToMenuBar() {
+        guard !keepInDock else { return }
+        let wins = NSApp.windows.filter { AppModels.isMainWindow($0) }
+        for w in wins { if w.isMiniaturized { w.deminiaturize(nil) }; w.close() }
         NSApp.setActivationPolicy(.accessory)
     }
 
@@ -67,6 +90,7 @@ final class AppModels: ObservableObject {
     }
 
     func showMain(panel: Panel? = nil) {
+        quietHiding = false
         NSApp.setActivationPolicy(.regular)
         if let w = NSApp.windows.first(where: { AppModels.isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) {
             if w.isMiniaturized { w.deminiaturize(nil) }
@@ -104,7 +128,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if LicenseModel.shared.isValid { m.startLicensedServices() }
         LicenseModel.shared.recheckIfNeeded()
         // Info.plist'da LSUIElement — Dock belgisi faqat oyna ochiq bo'lganda. Login'da oyna ham ochilmaydi.
-        if AppModels.launchedAtLogin(), LicenseModel.shared.isValid {
+        if AppModels.quietLaunch(), LicenseModel.shared.isValid, !m.keepInDock {
+            m.quietHiding = true
             m.hideMainAtLogin()
         } else {
             NSApp.setActivationPolicy(.regular)
@@ -152,8 +177,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             let obj = note.object
             Task { @MainActor in
                 guard let w = obj as? NSWindow, AppModels.isMainWindow(w) else { return }
+                if AppModels.shared.quietHiding { return }
                 if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
             }
+        })
+        observers.append(nc.addObserver(forName: NSWindow.didMiniaturizeNotification, object: nil, queue: .main) { note in
+            let obj = note.object
+            Task { @MainActor in
+                guard let w = obj as? NSWindow, AppModels.isMainWindow(w) else { return }
+                try? await Task.sleep(nanoseconds: 350_000_000)   // yig'ilish animatsiyasi tugasin
+                AppModels.shared.dismissToMenuBar()
+            }
+        })
+        observers.append(nc.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in AppModels.shared.dismissToMenuBar() }
         })
     }
 

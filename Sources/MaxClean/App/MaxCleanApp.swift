@@ -163,7 +163,7 @@ struct MainShell: View {
         .ignoresSafeArea()
         .onAppear {
             models.openMain = { openWindow(id: "main") }
-            NSApp.setActivationPolicy(.regular)
+            if !models.quietHiding { NSApp.setActivationPolicy(.regular) }
         }
         .onReceive(models.$requestedPanel) { p in
             guard let p else { return }
