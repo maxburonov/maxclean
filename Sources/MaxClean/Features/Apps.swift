@@ -236,11 +236,15 @@ final class UninstallerModel: ObservableObject {
             message = T("Bu elementlarni administrator bilan ham öçirmaymiz (tizim xizmati).", "These items are system services — not removed even as administrator.", "Это системные службы — не удаляются даже от администратора.")
             return
         }
+        let skipped = failed.count - targets.count
         Task {
             let r = await Admin.runAsync("/bin/rm -rf " + paths.joined(separator: " "))
             if r.ok {
                 message = T("Administrator huquqi bilan öçirildi.", "Removed with administrator rights.", "Удалено с правами администратора.")
-                failed = []
+                if skipped > 0 {
+                    message = (message ?? "") + T(" Tizim xizmatlari (\(skipped) ta) qoldirildi.", " \(skipped) system items were left.", " Системных элементов оставлено: \(skipped).")
+                }
+                failed = failed.filter { u in !targets.contains(u) }
                 if let s = selected, !FS.exists(s.url) { apps.removeAll { $0.id == s.id }; selected = nil; leftovers = [] }
             } else {
                 message = T("Xato: \(r.out)", "Error: \(r.out)", "Ошибка: \(r.out)")

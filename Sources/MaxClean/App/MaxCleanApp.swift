@@ -168,7 +168,12 @@ struct MainShell: View {
         .ignoresSafeArea()
         .onAppear {
             models.openMain = { openWindow(id: "main") }
-            if !models.quietHiding { NSApp.setActivationPolicy(.regular) }
+            DispatchQueue.main.async {
+                // Oyna haqiqatan ko'rinib turgandagina Dock belgisi (yopilgan oyna belgi qaytarmasin)
+                if !models.quietHiding, NSApp.windows.contains(where: { AppModels.isMainWindow($0) && $0.isVisible }) {
+                    NSApp.setActivationPolicy(.regular)
+                }
+            }
         }
         .onReceive(models.$requestedPanel) { p in
             guard let p else { return }

@@ -158,7 +158,10 @@ enum Admin {
             let r = Shell.run("/usr/bin/osascript", ["-e", source])
             let out = r.out.trimmingCharacters(in: .whitespacesAndNewlines)
             if r.status == 0 { return (true, out) }
-            return (false, out.isEmpty ? T("Bekor qilindi", "Cancelled", "Отменено") : out)
+            if out.isEmpty || out.contains("(-128)") || out.localizedCaseInsensitiveContains("canceled") {
+                return (false, T("Bekor qilindi", "Cancelled", "Отменено"))
+            }
+            return (false, out)
         }.value
     }
 
@@ -207,8 +210,11 @@ enum Safety {
         if protectedPrefixes.contains(where: { p == $0 || p.hasPrefix($0 + "/") }) { return true }
         if p.hasPrefix(h + "/Library/Keychains") { return true }
         // Shaxsiy ma'lumotlar: pochta, xabarlar, Safari, iCloud Drive va bulut papkalari
-        for q in ["/Library/Mail", "/Library/Messages", "/Library/Safari", "/Library/Mobile Documents", "/Library/CloudStorage"]
+        for q in ["/Library/Mail", "/Library/Messages", "/Library/Mobile Documents", "/Library/CloudStorage"]
         where p == h + q || p.hasPrefix(h + q + "/") { return true }
+        // Safari: faqat tarix fayllari (History.db…) brauzer bo'limi orqali tozalanadi, qolganiga (xatcho'p, Reading List) tegilmaydi
+        let safari = h + "/Library/Safari"
+        if p == safari || (p.hasPrefix(safari + "/") && !url.lastPathComponent.hasPrefix("History.db")) { return true }
         if p.hasPrefix(h + "/Library/Group Containers/group.com.apple.") { return true }
         // Foto, Musiqa va TV kutubxonalari — bitta galochka bilan butunlay o'chib ketmasin
         if ["photoslibrary", "musiclibrary", "tvlibrary", "photolibrary"].contains(url.pathExtension.lowercased()) { return true }

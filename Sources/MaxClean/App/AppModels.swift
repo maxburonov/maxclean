@@ -95,9 +95,13 @@ final class AppModels: ObservableObject {
         if let w = NSApp.windows.first(where: { AppModels.isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) {
             if w.isMiniaturized { w.deminiaturize(nil) }
             w.makeKeyAndOrderFront(nil)
+        } else if let o = openMain {
+            o()
         } else {
-            openMain?()
+            // Oyna hali yaratilmagan (login'da yopilgan) — tizimdan «qayta ochish» so'raymiz, SwiftUI oynani yaratadi
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
         }
+        NSApp.unhide(nil)
         NSApp.activate(ignoringOtherApps: true)
         if let panel { requestedPanel = panel }
     }
@@ -176,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         observers.append(nc.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
             let obj = note.object
             Task { @MainActor in
-                guard let w = obj as? NSWindow, AppModels.isMainWindow(w) else { return }
+                guard let w = obj as? NSWindow, AppModels.isMainWindow(w), w.isVisible else { return }
                 if AppModels.shared.quietHiding { return }
                 if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
             }
@@ -186,6 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             Task { @MainActor in
                 guard let w = obj as? NSWindow, AppModels.isMainWindow(w) else { return }
                 try? await Task.sleep(nanoseconds: 350_000_000)   // yig'ilish animatsiyasi tugasin
+                guard w.isMiniaturized else { return }            // bu orada Dock'dan qaytarilgan bo'lsa — tegmaymiz
                 AppModels.shared.dismissToMenuBar()
             }
         })

@@ -70,7 +70,7 @@ enum DiskAnalyzer {
             ("/developer/xcode", T("Xcode fayllari (DerivedData, qurilma fayllari) — xavfsiz tozalanadi.",
                                    "Xcode files (DerivedData, device support) — safe to clean.",
                                    "Файлы Xcode (DerivedData и др.) — можно очистить."), true, .junk),
-            ("com.docker.docker", T("Docker obrazlari. Docker Desktop → Troubleşoot → Clean / Purge data.",
+            ("com.docker.docker", T("Docker obrazlari. Docker Desktop → Troubleshoot → Clean / Purge data.",
                                     "Docker images. Docker Desktop → Troubleshoot → Clean / Purge data.",
                                     "Образы Docker. Docker Desktop → Troubleshoot → Clean / Purge data."), false, nil),
             ("mobile documents", T("iCloud Drive fayllari. iCloud sozlamalarida «Optimize Mac Storage»ni yoqing.",

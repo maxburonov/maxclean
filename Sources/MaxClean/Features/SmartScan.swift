@@ -64,7 +64,7 @@ final class SmartScanModel: ObservableObject {
     }
 
     /// Avtomatik tozalanadigan hech narsa topilmadi (snapshot va RAM — ixtiyoriy, hisobga kirmaydi)
-    var nothingFound: Bool { junkSize == 0 && browserSize == 0 && devSize == 0 && trashSize == 0 }
+    var nothingFound: Bool { junkSize == 0 && browserSize == 0 && devSize == 0 && trashSize == 0 && !(doQuitBrowsers && runningBrowserSize > 0) }
 
     /// Ataylab belgilanmagan keraksizlar (Savatlar bundan mustasno)
     var uncheckedJunk: Int64 {
@@ -75,7 +75,7 @@ final class SmartScanModel: ObservableObject {
     }
 
     var canRun: Bool {
-        (doJunk && junkSize > 0) || (doBrowsers && browserSize > 0) || (doDev && devSize > 0) || (doTrash && trashSize > 0)
+        (doJunk && junkSize > 0) || (doBrowsers && (browserSize > 0 || (doQuitBrowsers && runningBrowserSize > 0))) || (doDev && devSize > 0) || (doTrash && trashSize > 0)
             || (doSnapshots && snapshots > 0) || doRAM
     }
 
@@ -89,8 +89,19 @@ final class SmartScanModel: ObservableObject {
     }
 
     /// Boshqa ekrandan boshlangan ish tugashini kutish (eskirgan natija bo'lmasin)
-    private func settle(_ busy: () -> Bool) async {
-        while busy() { try? await Task.sleep(nanoseconds: 250_000_000) }
+    private func settle(limit: TimeInterval? = nil, _ busy: () -> Bool) async {
+        let start = Date()
+        while busy() {
+            if let limit, Date().timeIntervalSince(start) > limit { return }
+            try? await Task.sleep(nanoseconds: 250_000_000)
+        }
+    }
+
+    private func readLargeAndDups() {
+        largeCount = m.large.files.count
+        largeSize = m.large.total
+        dupGroups = m.dups.groups.count
+        dupWasted = m.dups.wasted
     }
 
     func scan() {
@@ -167,11 +178,12 @@ final class SmartScanModel: ObservableObject {
             unusedApps = m.disk.report?.unusedApps ?? []
             tick(T("Katta fayllar va dublikatlar…", "Large files and duplicates…", "Большие файлы и дубликаты…"))
 
-            await settle { m.large.scanning || m.dups.scanning }
-            largeCount = m.large.files.count
-            largeSize = m.large.total
-            dupGroups = m.dups.groups.count
-            dupWasted = m.dups.wasted
+            // Og'ir skaner uzoq cho'zilsa natijani kutib o'tirmaymiz — tugagach kartalar o'zi yangilanadi
+            await settle(limit: 90) { m.large.scanning || m.dups.scanning }
+            readLargeAndDups()
+            if m.large.scanning || m.dups.scanning {
+                Task { await settle { m.large.scanning || m.dups.scanning }; readLargeAndDups() }
+            }
             tick("")
 
             doRAM = m.memory.mem.fraction > 0.75
