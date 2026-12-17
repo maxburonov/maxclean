@@ -12,6 +12,7 @@
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>MaxUpdateRepo</key><string>maxburonov/maxclean</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>

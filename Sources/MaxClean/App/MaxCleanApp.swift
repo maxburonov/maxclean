@@ -370,9 +370,9 @@ struct DashboardView: View {
                                 "Выберите нужное и нажмите «Выполнить» — всё за один раз")
         case .done: return T("Bu — taxmin emas, diskda ölçangan haqiqiy natija", "Measured on disk — not an estimate",
                              "Измерено на диске — не оценка")
-        case .idle: return T("Bitta tugma: keraksiz fayllar, Savat, snapshotlar, RAM, himoya, yangilanişlar va disk tahlili",
-                             "One click: junk, Trash, snapshots, RAM, protection, updates and disk analysis",
-                             "Одна кнопка: мусор, Корзина, снимки, RAM, защита, обновления и анализ диска")
+        case .idle: return T("Bitta tugma: keraksiz fayllar, brauzerlar, Savat, snapshotlar, RAM, himoya, yangilanişlar, katta fayllar, dublikatlar va disk tahlili",
+                             "One click: junk, browsers, Trash, snapshots, RAM, protection, updates, large files, duplicates and disk analysis",
+                             "Одна кнопка: мусор, браузеры, Корзина, снимки, RAM, защита, обновления, большие файлы, дубликаты и анализ диска")
         }
     }
 

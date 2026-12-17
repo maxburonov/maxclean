@@ -24,6 +24,10 @@ final class SmartScanModel: ObservableObject {
     @Published var threats = 0
     @Published var updates = 0
     @Published var unusedApps: [UnusedApp] = []
+    @Published var largeCount = 0
+    @Published var largeSize: Int64 = 0
+    @Published var dupGroups = 0
+    @Published var dupWasted: Int64 = 0
 
     // Nimalar bajariladi
     @Published var doJunk = true
@@ -32,6 +36,8 @@ final class SmartScanModel: ObservableObject {
     @Published var doTrash = true
     @Published var doSnapshots = false   // snapshot — oxirgi "qutqaruv" nusxasi, shuning uchun o'zingiz yoqasiz
     @Published var doRAM = true
+    /// Oçiq brauzerlarni yopib, keşini ham tozalaş (bitta galochka — «Brauzerlar» bo'limiga kirmasdan)
+    @Published var doQuitBrowsers = false
 
     // Yakun
     @Published var freedReal: Int64 = 0
@@ -47,8 +53,14 @@ final class SmartScanModel: ObservableObject {
     /// Taxminan qancha bo'shaydi (snapshotlar kirmaydi — ular aniq o'lchanmaydi)
     var browserSize: Int64 { m.browsers.safeCacheSize }
 
+    /// Hozir oçiq brauzerlar (keşi o'tkazib yuboriladi)
+    var runningBrowsers: [BrowserScan] {
+        m.browsers.browsers.filter { m.browsers.running.contains($0.id) && $0.size(.cache) > 0 }
+    }
+    var runningBrowserSize: Int64 { runningBrowsers.reduce(0) { $0 + $1.size(.cache) } }
+
     var estimate: Int64 {
-        (doJunk ? junkSize : 0) + (doBrowsers ? browserSize : 0) + (doDev ? devSize : 0) + (doTrash ? trashSize : 0)
+        (doJunk ? junkSize : 0) + (doBrowsers ? browserSize + (doQuitBrowsers ? runningBrowserSize : 0) : 0) + (doDev ? devSize : 0) + (doTrash ? trashSize : 0)
     }
 
     /// Avtomatik tozalanadigan hech narsa topilmadi (snapshot va RAM — ixtiyoriy, hisobga kirmaydi)
@@ -68,7 +80,7 @@ final class SmartScanModel: ObservableObject {
     }
 
     private var doneSteps = 0.0
-    private let totalSteps = 7.0
+    private let totalSteps = 8.0
 
     private func tick(_ s: String) {
         doneSteps += 1
@@ -93,6 +105,11 @@ final class SmartScanModel: ObservableObject {
             await settle { m.updates.checking || m.disk.analyzing }
             let upd = m.updates.check()
             let diskTask = m.disk.analyze()
+
+            // Katta fayllar va dublikatlar — og'ir, shuning uchun boshidan parallel boshlanadi (faqat ko'rib chiqish uchun)
+            await settle { m.large.scanning || m.dups.scanning }
+            m.large.scan()
+            m.dups.scan()
 
             step = T("Keraksiz fayllar…", "System junk…", "Системный мусор…")
             await settle { m.junk.scanning || m.junk.cleaning }
@@ -147,10 +164,18 @@ final class SmartScanModel: ObservableObject {
             await diskTask?.value
             await settle { m.disk.analyzing }
             unusedApps = m.disk.report?.unusedApps ?? []
+            tick(T("Katta fayllar va dublikatlar…", "Large files and duplicates…", "Большие файлы и дубликаты…"))
+
+            await settle { m.large.scanning || m.dups.scanning }
+            largeCount = m.large.files.count
+            largeSize = m.large.total
+            dupGroups = m.dups.groups.count
+            dupWasted = m.dups.wasted
             tick("")
 
             doRAM = m.memory.mem.fraction > 0.75
             doSnapshots = false
+            doQuitBrowsers = false
             withAnimation(.spring()) { phase = .results }
         }
     }
@@ -178,6 +203,19 @@ final class SmartScanModel: ObservableObject {
                 if let msg = m.junk.message { notes.append(msg) }
             }
             // 2b) Brauzer keshi (faqat kesh, faqat yopiq brauzerlar)
+            if doBrowsers, doQuitBrowsers {
+                let toQuit = runningBrowsers
+                if !toQuit.isEmpty {
+                    step = T("Brauzerlar yopilmoqda…", "Closing browsers…", "Закрываем браузеры…")
+                    toQuit.forEach { m.browsers.quit($0) }
+                    // Odatiy yopilish — foydalanuvchi so'rovlariga (saqlanmagan ma'lumot) ham vaqt beramiz
+                    for _ in 0..<24 {
+                        try? await Task.sleep(nanoseconds: 250_000_000)
+                        m.browsers.refreshRunning()
+                        if toQuit.allSatisfy({ !m.browsers.running.contains($0.id) }) { break }
+                    }
+                }
+            }
             if doBrowsers, !m.browsers.browsers.isEmpty {
                 step = T("Brauzer keşi tozalanmoqda…", "Cleaning browser caches…", "Очистка кэша браузеров…")
                 _ = await m.browsers.clean(onlyCache: true).value
@@ -246,6 +284,8 @@ struct SmartModuleCard: View {
     let color: Color
     var isOn: Binding<Bool>? = nil
     var review: (() -> Void)? = nil
+    var extraTitle: String? = nil
+    var extraOn: Binding<Bool>? = nil
     @State private var hover = false
 
     var body: some View {
@@ -260,6 +300,9 @@ struct SmartModuleCard: View {
             Text(title).font(.system(size: 13.5, weight: .semibold))
             Text(value).font(.system(size: 22, weight: .bold)).tracking(-0.4).numericTransition()
             Text(detail).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2, reservesSpace: true)
+            if let extraTitle, let extraOn {
+                Toggle(extraTitle, isOn: extraOn).toggleStyle(.checkbox).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+            }
             if let review {
                 Button(T("Körib çiqiş", "Review", "Подробнее"), action: review)
                     .buttonStyle(.borderless).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.75))
@@ -292,9 +335,16 @@ struct SmartScanResults: View {
                                 color: Theme.accent, isOn: $scan.doJunk, review: { go(.junk) }).fadeIn(0)
                 SmartModuleCard(icon: "globe", title: T("Brauzer keşi", "Browser cache", "Кэш браузеров"),
                                 value: Format.bytes(scan.browserSize),
-                                detail: T("Safari, Chrome, Edge… (oçiqlari ötkaziladi)", "Safari, Chrome, Edge… (running ones skipped)",
-                                          "Safari, Chrome, Edge… (открытые пропускаются)"),
-                                color: Color(red: 0.62, green: 0.52, blue: 1.0), isOn: $scan.doBrowsers, review: { go(.browsers) }).fadeIn(0.02)
+                                detail: T("Safari, Chrome, Edge… faqat keş — parol, tarix va cookieʼga tegilmaydi",
+                                          "Safari, Chrome, Edge… cache only — passwords, history and cookies are untouched",
+                                          "Safari, Chrome, Edge… только кэш — пароли, история и cookie не трогаются"),
+                                color: Color(red: 0.62, green: 0.52, blue: 1.0), isOn: $scan.doBrowsers, review: { go(.browsers) },
+                                extraTitle: scan.runningBrowserSize > 0
+                                    ? T("Oçiqlarini yopib tozalaş (+\(Format.bytes(scan.runningBrowserSize)))",
+                                        "Close open ones and clean (+\(Format.bytes(scan.runningBrowserSize)))",
+                                        "Закрыть открытые и очистить (+\(Format.bytes(scan.runningBrowserSize)))")
+                                    : nil,
+                                extraOn: $scan.doQuitBrowsers).fadeIn(0.02)
                 SmartModuleCard(icon: "chevron.left.forwardslash.chevron.right", title: T("Eski loyiha fayllari", "Old project junk", "Старые файлы проектов"),
                                 value: Format.bytes(scan.devSize),
                                 detail: T("\(scan.devItems.count) ta — 30+ kun tegilmagan node_modules, venv…",
@@ -333,6 +383,18 @@ struct SmartScanResults: View {
                                           "\(scan.unusedApps.count) apps not opened for 3+ months",
                                           "\(scan.unusedApps.count) приложений не открывались 3+ месяца"),
                                 color: Color.gray, review: { go(.uninstaller) }).fadeIn(0.28)
+                SmartModuleCard(icon: "doc.badge.ellipsis", title: T("Katta fayllar", "Large files", "Большие файлы"),
+                                value: Format.bytes(scan.largeSize),
+                                detail: T("\(scan.largeCount) ta fayl, \(AppModels.shared.large.minMB) MB dan katta — özingiz tanlaysiz, avtomatik öçirilmaydi",
+                                          "\(scan.largeCount) files over \(AppModels.shared.large.minMB) MB — you choose, nothing is deleted automatically",
+                                          "\(scan.largeCount) файлов больше \(AppModels.shared.large.minMB) МБ — выбираете вы, автоматически не удаляются"),
+                                color: Theme.orange, review: { go(.large) }).fadeIn(0.30)
+                SmartModuleCard(icon: "doc.on.doc", title: T("Dublikatlar", "Duplicates", "Дубликаты"),
+                                value: Format.bytes(scan.dupWasted),
+                                detail: T("\(scan.dupGroups) guruh — eng eski nusxa saqlanadi, siz tasdiqlaysiz",
+                                          "\(scan.dupGroups) groups — oldest copy is kept, you confirm",
+                                          "\(scan.dupGroups) групп — старейшая копия сохраняется, вы подтверждаете"),
+                                color: Color(red: 0.93, green: 0.28, blue: 0.60), review: { go(.duplicates) }).fadeIn(0.31)
                 SmartModuleCard(icon: "chart.bar.doc.horizontal", title: T("Disk tahlili", "Disk analysis", "Анализ диска"),
                                 value: Format.bytes(AppModels.shared.disk.report?.used ?? 0),
                                 detail: T("Joy qayerga ketganini köring", "See where your space went", "Куда ушло место"),

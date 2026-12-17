@@ -39,6 +39,25 @@ final class AppModels: ObservableObject {
 
     var keepInDock: Bool { UserDefaults.standard.bool(forKey: "keepInDock") }
 
+    /// Kompyuter yoqilganda avtomatik ochilganmi (Dock'da turib olmasin uchun)
+    static func launchedAtLogin() -> Bool {
+        guard let ev = NSAppleEventManager.shared().currentAppleEvent,
+              let d = ev.paramDescriptor(forKeyword: AEKeyword(0x70726474)) else { return false }   // 'prdt'
+        return d.enumCodeValue == OSType(0x6C676974)                                               // 'lgit'
+    }
+
+    /// Login'da ochilganda oyna va Dock belgisini yashiradi (SwiftUI oynani biroz kechroq yaratadi — bir necha urinish)
+    func hideMainAtLogin(attempt: Int = 0) {
+        guard !keepInDock else { return }
+        let wins = NSApp.windows.filter { AppModels.isMainWindow($0) }
+        if wins.isEmpty {
+            if attempt < 8 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.hideMainAtLogin(attempt: attempt + 1) } }
+            return
+        }
+        wins.forEach { $0.close() }
+        NSApp.setActivationPolicy(.accessory)
+    }
+
     private var servicesStarted = false
     /// Fondagi ishlar (avto-tozalash, ogohlantirishlar) — faqat litsenziya bo'lsa
     func startLicensedServices() {
@@ -84,6 +103,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         m.updater.startBackground()
         if LicenseModel.shared.isValid { m.startLicensedServices() }
         LicenseModel.shared.recheckIfNeeded()
+        // Info.plist'da LSUIElement — Dock belgisi faqat oyna ochiq bo'lganda. Login'da oyna ham ochilmaydi.
+        if AppModels.launchedAtLogin(), LicenseModel.shared.isValid {
+            m.hideMainAtLogin()
+        } else {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = item.button {
