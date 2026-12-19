@@ -53,6 +53,10 @@ enum AppScanner {
                 if let id = Bundle(url: u)?.bundleIdentifier { s.insert(id.lowercased()) }
             }
         }
+        // Tashqi disklardagi (masalan T9) ilovalar ham o'rnatilgan hisoblanadi
+        for u in volumeApps() {
+            if let id = Bundle(url: u)?.bundleIdentifier { s.insert(id.lowercased()) }
+        }
         // Audio plaginlar (AU/VST/AAX), panellar va boshqa bundle'lar — ularning sozlama/litsenziyalari "yetim" emas
         let exts: Set<String> = ["component", "vst", "vst3", "aaxplugin", "plugin", "bundle", "prefpane",
                                  "saver", "qlgenerator", "mdimporter", "appex"]
@@ -108,12 +112,97 @@ enum AppScanner {
         return out.sorted { $0.size > $1.size }
     }
 
+    static func isReverseDNS(_ s: String) -> Bool {
+        s.split(separator: ".").count >= 3 && !s.contains(" ")
+    }
+
+    /// Tashqi disklardagi (T9 kabi) ilovalar
+    static func volumeApps() -> [URL] {
+        var urls: [URL] = []
+        for v in FS.children(URL(fileURLWithPath: "/Volumes")) {
+            if v.resolvingSymlinksInPath().path == "/" { continue }
+            urls += findApps(in: v, depth: 2)
+        }
+        return urls
+    }
+
+    static func norm(_ s: String) -> String {
+        String(String.UnicodeScalarView(s.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }))
+    }
+
+    /// Hozir o'rnatilgan ilovalar, plaginlar va ularning ishlab chiqaruvchilari nomlari (soddalashtirilgan)
+    static func installedTokens() -> Set<String> {
+        var t = Set<String>()
+        func add(_ raw: String) { let n = norm(raw); if n.count >= 4 { t.insert(n) } }
+        var urls: [URL] = []
+        for d in ["/Applications", "/System/Applications", "~/Applications"] { urls += findApps(in: FS.expand(d), depth: 3) }
+        urls += volumeApps()
+        for u in urls {
+            add(u.deletingPathExtension().lastPathComponent)
+            add(info(u).name)
+        }
+        for id in allBundleIDs() { for p in id.split(separator: ".").dropFirst() { add(String(p)) } }
+        for c in FS.children(URL(fileURLWithPath: "/Applications")) where c.pathExtension != "app" && FS.isDir(c) {
+            add(c.lastPathComponent)
+        }
+        for d in ["/Library/Audio/Plug-Ins", "~/Library/Audio/Plug-Ins"] {
+            for fmt in FS.children(FS.expand(d)) {
+                for p in FS.children(fmt) { add(p.deletingPathExtension().lastPathComponent) }
+            }
+        }
+        return t
+    }
+
+    /// macOS yoki Apple ilovalariga tegishli oddiy nomli papkalar — hech qachon "yetim" deb ko'rsatilmaydi
+    static let systemFolderNames: Set<String> = [
+        "addressbook", "callhistorydb", "callhistorytransactions", "clouddocs", "icloud", "knowledge", "mobilesync",
+        "syncservices", "dock", "appstore", "crashreporter", "diskimages", "fileprovider", "facetime", "animoji",
+        "differentialprivacy", "quicklook", "cloudkit", "metadata", "identityservices", "garageband", "logic", "ilife",
+        "imovie", "finalcut", "motion", "compressor", "mainstage", "keynote", "pages", "numbers", "xcode", "simulator",
+        "coresimulator", "developer", "java", "oracle", "python", "homebrew", "textinput", "assistant", "siri",
+        "shortcuts", "reminders", "notes", "mail", "messages", "photos", "music", "podcasts", "books", "news",
+        "stocks", "weather", "maps", "safari", "passkit", "networkserviceproxy", "pushservice", "audiocomponents",
+        "sandbox", "coreparsec", "geoservices", "idstatuscache", "stickersmap", "wallpaper", "avpvolumecache",
+        "voicebanking", "speechsynthesis", "dictation", "familycircle", "accounts", "contacts", "calendar",
+        "caches", "temporaryitems", "logs", "preferences", "extensions", "components", "audio"
+    ]
+
+    /// "Adobe", "iZotope" kabi oddiy nomli qoldiq papkalar: ularga mos ilova ham, plagin ham topilmasa.
+    /// Hech qachon avtomatik belgilanmaydi.
+    static func vendorOrphans() -> [FileEntry] {
+        let tokens = installedTokens()
+        func inUse(_ name: String) -> Bool {
+            let n = norm(name)
+            if n.count < 4 || n.hasPrefix("max") || n.contains("apple") || systemFolderNames.contains(n) { return true }
+            if tokens.contains(n) { return true }
+            return tokens.contains { $0.hasPrefix(n) || n.hasPrefix($0) }
+        }
+        let specs: [(URL, String)] = [
+            (FS.home.appendingPathComponent("Library/Application Support"), "Library/Application Support"),
+            (FS.home.appendingPathComponent("Library/Caches"), "Library/Caches"),
+            (URL(fileURLWithPath: "/Library/Application Support"), "/Library/Application Support"),
+            (URL(fileURLWithPath: "/Library/Caches"), "/Library/Caches")
+        ]
+        var out: [FileEntry] = []
+        for (dir, label) in specs {
+            for c in FS.children(dir) {
+                let name = c.lastPathComponent
+                guard !name.hasPrefix("."), !isReverseDNS(name), FS.isDir(c), !Safety.isProtected(c) else { continue }
+                if (try? c.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true { continue }
+                guard !inUse(name) else { continue }
+                let s = FS.allocatedSize(of: c)
+                guard s >= 5_000_000 else { continue }
+                var e = FileEntry(url: c, size: s, modified: FS.modified(c), selected: false, note: label)
+                e.hint = T("Mos ilova yoki plagin topilmadi", "No matching app or plug-in found", "Подходящее приложение или плагин не найдено")
+                out.append(e)
+            }
+        }
+        return out
+    }
+
     /// O'chirilgan ilovalardan qolib ketgan "yetim" fayllar.
     static func orphans() -> [FileEntry] {
         let installed = allBundleIDs()
-        func isReverseDNS(_ s: String) -> Bool {
-            s.split(separator: ".").count >= 3 && !s.contains(" ")
-        }
         func orphan(_ raw: String) -> Bool {
             let id = raw.lowercased()
             if id.hasPrefix("com.apple.") || id.hasPrefix("group.") || id.hasPrefix("apple") { return false }
@@ -128,10 +217,13 @@ enum AppScanner {
             ("Library/Preferences", "plist"),
             ("Library/Saved Application State", "savedState"),
             ("Library/HTTPStorages", nil),
-            ("Library/WebKit", nil)
+            ("Library/WebKit", nil),
+            ("/Library/Application Support", nil),
+            ("/Library/Caches", nil)
         ]
         for (dir, ext) in specs {
-            for c in FS.children(FS.home.appendingPathComponent(dir)) {
+            let base = dir.hasPrefix("/") ? URL(fileURLWithPath: dir) : FS.home.appendingPathComponent(dir)
+            for c in FS.children(base) {
                 var name = c.lastPathComponent
                 if let ext {
                     guard c.pathExtension == ext else { continue }
@@ -142,6 +234,7 @@ enum AppScanner {
                 out.append(FileEntry(url: c, size: s, modified: FS.modified(c), selected: false, note: dir))
             }
         }
+        out += vendorOrphans()
         return out.sorted { $0.size > $1.size }
     }
 }
@@ -270,17 +363,34 @@ final class UninstallerModel: ObservableObject {
     func removeOrphans() {
         guard maxLicensed() else { return }
         let sel = orphans.filter(\.selected)
+        // /Library ichidagilar administrator parolini talab qiladi (Savatga emas, to'g'ridan-to'g'ri o'chadi)
+        func isSystem(_ u: URL) -> Bool {
+            let p = u.standardizedFileURL.path
+            return !p.contains("/../") && (p.hasPrefix("/Library/Application Support/") || p.hasPrefix("/Library/Caches/"))
+        }
+        let userSel = sel.filter { !isSystem($0.url) }
+        let sysSel = sel.filter { isSystem($0.url) && !Safety.isProtected($0.url) }
         Task {
-            let r = await Task.detached { Remover.remove(sel, permanently: false) }.value
+            let r = await Task.detached { Remover.remove(userSel, permanently: false) }.value
+            var freed = r.freed
             let failed = Set(r.failed)
-            self.orphans.removeAll { $0.selected && !failed.contains($0.url) }
-            self.message = T("\(Format.bytes(r.freed)) Savatga yuborildi.", "\(Format.bytes(r.freed)) moved to Trash.", "\(Format.bytes(r.freed)) перемещено в Корзину.")
+            var sysDone = Set<URL>()
+            var err: String?
+            if !sysSel.isEmpty {
+                let a = await Admin.runAsync("/bin/rm -rf " + sysSel.map { Shell.quote($0.url.path) }.joined(separator: " "))
+                if a.ok { sysDone = Set(sysSel.map(\.url)); freed += sysSel.reduce(0) { $0 + $1.size } } else { err = a.out }
+            }
+            self.orphans.removeAll { $0.selected && ((!isSystem($0.url) && !failed.contains($0.url)) || sysDone.contains($0.url)) }
+            var msg = T("\(Format.bytes(freed)) öçirildi.", "\(Format.bytes(freed)) removed.", "\(Format.bytes(freed)) удалено.")
+            if let err { msg += " " + T("Administrator: \(err)", "Administrator: \(err)", "Администратор: \(err)") }
+            self.message = msg
         }
     }
 }
 
 struct UninstallerView: View {
     @EnvironmentObject var model: UninstallerModel
+    @State private var confirmSystemOrphans = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -368,7 +478,7 @@ struct UninstallerView: View {
 
     @ViewBuilder var orphansPanel: some View {
         Text(T("Yetim qoldiqlar", "Orphaned leftovers", "Остатки удалённых приложений")).font(.title2.bold())
-        Text(T("Öçirilgan ilovalardan qolgan fayllar. Avtomatik belgilanmaydi — körib çiqib tanlang.", "Files left behind by deleted apps. Nothing is preselected — review and choose.", "Файлы, оставшиеся от удалённых приложений. Ничего не выбрано заранее — проверьте и выберите."))
+        Text(T("Öçirilgan ilovalardan qolgan fayllar, jumladan /Library va oddiy nomli papkalar (Adobe kabi). Avtomatik belgilanmaydi — körib çiqib tanlang.", "Files left behind by deleted apps, including /Library and plain-named folders (like Adobe). Nothing is preselected — review and choose.", "Файлы, оставшиеся от удалённых приложений, включая /Library и папки с простыми именами (например Adobe). Ничего не выбрано заранее — проверьте и выберите."))
             .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
         if model.orphansLoading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -380,9 +490,17 @@ struct UninstallerView: View {
             HStack {
                 Text(T("Jami: \(Format.bytes(model.orphans.reduce(0) { $0 + $1.size }))", "Total: \(Format.bytes(model.orphans.reduce(0) { $0 + $1.size }))", "Всего: \(Format.bytes(model.orphans.reduce(0) { $0 + $1.size }))"))
                 Spacer()
-                Button(T("Tanlanganlarni Savatga", "Move selected to Trash", "Выбранное в Корзину")) { model.removeOrphans() }
-                    .buttonStyle(GlowButtonStyle())
-                    .disabled(!model.orphans.contains(where: \.selected))
+                Button(T("Tanlanganlarni öçiriş", "Remove selected", "Удалить выбранное")) {
+                    if model.orphans.contains(where: { $0.selected && $0.url.path.hasPrefix("/Library/") }) { confirmSystemOrphans = true }
+                    else { model.removeOrphans() }
+                }
+                .buttonStyle(GlowButtonStyle())
+                .disabled(!model.orphans.contains(where: \.selected))
+                .confirmationDialog(T("/Library içidagi tanlanganlar administrator paroli bilan Savatsiz, butunlay öçiriladi. Davom etasizmi?", "Selected items in /Library are deleted permanently with your administrator password, not moved to Trash. Continue?", "Выбранное в /Library удаляется насовсем с паролем администратора, не в Корзину. Продолжить?"),
+                                    isPresented: $confirmSystemOrphans, titleVisibility: .visible) {
+                    Button(T("Öçiriş", "Delete", "Удалить"), role: .destructive) { model.removeOrphans() }
+                    Button(T("Bekor qiliş", "Cancel", "Отмена"), role: .cancel) {}
+                }
             }
         }
     }
