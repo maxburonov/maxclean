@@ -45,14 +45,25 @@ enum AppScanner {
         return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    static func allBundleIDs() -> Set<String> {
+    static func allBundleIDs(includeLibrarySupport: Bool = true) -> Set<String> {
         var s = Set<String>()
-        for d in ["/Applications", "/System/Applications", "~/Applications",
-                  "/System/Library/CoreServices", "/Library/Application Support"] {
+        var appDirs = ["/Applications", "/System/Applications", "~/Applications", "/System/Library/CoreServices"]
+        if includeLibrarySupport { appDirs.append("/Library/Application Support") }
+        for d in appDirs {
             for u in findApps(in: FS.expand(d), depth: 3) {
                 if let id = Bundle(url: u)?.bundleIdentifier { s.insert(id.lowercased()) }
             }
         }
+        // Tashqi disklardagi (masalan T9) ilovalar ham o'rnatilgan hisoblanadi.
+        // Disk ulanmagan paytda ham himoya qolishi uchun ilgari ko'rilgan identifikatorlar eslab qolinadi.
+        var vol = Set<String>()
+        for u in volumeApps() {
+            if let id = Bundle(url: u)?.bundleIdentifier { vol.insert(id.lowercased()) }
+        }
+        let key = "seenVolumeBundleIDs"
+        let old = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        if !vol.isSubset(of: old) { UserDefaults.standard.set(Array(old.union(vol)), forKey: key) }
+        s.formUnion(old); s.formUnion(vol)
         // Audio plaginlar (AU/VST/AAX), panellar va boshqa bundle'lar — ularning sozlama/litsenziyalari "yetim" emas
         let exts: Set<String> = ["component", "vst", "vst3", "aaxplugin", "plugin", "bundle", "prefpane",
                                  "saver", "qlgenerator", "mdimporter", "appex"]
@@ -108,12 +119,154 @@ enum AppScanner {
         return out.sorted { $0.size > $1.size }
     }
 
+    static func isReverseDNS(_ s: String) -> Bool {
+        s.split(separator: ".").count >= 3 && !s.contains(" ")
+    }
+
+    private final class VolumeBox: @unchecked Sendable { var cache: (Date, [URL])? }
+    private static let volLock = NSLock()
+    private static let volBox = VolumeBox()
+
+    /// Tashqi disklardagi (T9 kabi) ilovalar. Natija 2 daqiqa eslab qolinadi.
+    static func volumeApps() -> [URL] {
+        volLock.lock(); defer { volLock.unlock() }
+        if let c = volBox.cache, Date().timeIntervalSince(c.0) < 120 { return c.1 }
+        var urls: [URL] = []
+        let keys: [URLResourceKey] = [.volumeIsLocalKey, .volumeIsReadOnlyKey]
+        for v in FS.children(URL(fileURLWithPath: "/Volumes")) {
+            let n = v.lastPathComponent
+            if n.hasPrefix(".") || n.hasPrefix("Backups of") || n.hasPrefix("com.apple") { continue }
+            if v.resolvingSymlinksInPath().path == "/" { continue }
+            let rv = try? v.resourceValues(forKeys: Set(keys))
+            // Tarmoq disklari, o'qish uchun ochilgan DMG va zaxira disklari hisobga olinmaydi
+            guard rv?.volumeIsLocal == true, rv?.volumeIsReadOnly != true else { continue }
+            urls += findApps(in: v, depth: 2)
+        }
+        volBox.cache = (Date(), urls)
+        return urls
+    }
+
+    static func norm(_ s: String) -> String {
+        String(String.UnicodeScalarView(s.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }))
+    }
+
+    /// Juda umumiy so'zlar: ular "mos" deb hisoblansa, haqiqiy qoldiqlar ham yashirinib qolardi
+    static let genericTokens: Set<String> = [
+        "audio", "studio", "player", "desktop", "helper", "plugin", "plugins", "installer", "updater", "manager",
+        "center", "software", "media", "music", "sound", "digital", "service", "services", "agent", "launcher",
+        "editor", "suite", "tools", "core", "common", "framework", "library", "content", "application", "applications",
+        "macos", "mac", "free", "lite", "demo", "setup", "update", "support", "data", "cache", "caches"
+    ]
+
+    /// Hozir o'rnatilgan ilovalar, plaginlar va ishlab chiqaruvchilar nomlari (soddalashtirilgan).
+    /// /Library/Application Support ichidagi ilovalar manba EMAS — aks holda qoldiq papkaning o'zi uni "o'rnatilgan" qilib ko'rsatardi.
+    static func installedTokens() -> Set<String> {
+        var t = Set<String>()
+        func add(_ raw: String) {
+            let n = norm(raw)
+            if n.count >= 4, !genericTokens.contains(n) { t.insert(n) }
+        }
+        var urls: [URL] = []
+        for d in ["/Applications", "/System/Applications", "~/Applications"] { urls += findApps(in: FS.expand(d), depth: 3) }
+        let vols = volumeApps()
+        urls += vols
+        var volTokens = Set<String>()
+        for u in urls {
+            let b = Bundle(url: u)
+            let names = [u.deletingPathExtension().lastPathComponent, info(u).name,
+                         (b?.object(forInfoDictionaryKey: "CFBundleExecutable") as? String) ?? ""]
+            for n in names { add(n) }
+            if vols.contains(u) { for n in names { volTokens.insert(norm(n)) } }
+        }
+        for id in allBundleIDs(includeLibrarySupport: false) {
+            for p in id.split(separator: ".").dropFirst() { add(String(p)) }
+        }
+        for c in FS.children(URL(fileURLWithPath: "/Applications")) where c.pathExtension != "app" && FS.isDir(c) {
+            add(c.lastPathComponent)
+        }
+        for d in ["/Library/Audio/Plug-Ins", "~/Library/Audio/Plug-Ins"] {
+            for fmt in FS.children(FS.expand(d)) {
+                for p in FS.children(fmt) { add(p.deletingPathExtension().lastPathComponent) }
+            }
+        }
+        // Tashqi disk ulanmagan paytda ham T9 ilovalari "o'rnatilgan" hisoblansin
+        let key = "seenVolumeTokens"
+        let old = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        let fresh = volTokens.filter { $0.count >= 4 && !genericTokens.contains($0) }
+        if !fresh.isSubset(of: old) { UserDefaults.standard.set(Array(old.union(fresh)), forKey: key) }
+        t.formUnion(old); t.formUnion(fresh)
+        return t
+    }
+
+    /// Papka ichida o'rnatilgan audio plagin (AAX/VST/AU) bo'lsa — u umumiy papka (masalan Avid), tegmaymiz
+    static func containsAudioPlugin(_ root: URL) -> Bool {
+        let exts: Set<String> = ["aaxplugin", "vst3", "vst", "component"]
+        var found = false
+        FS.walk(root.path) { path, name, _, isDir in
+            if found { return false }
+            if isDir, exts.contains((name as NSString).pathExtension.lowercased()) { found = true; return false }
+            return isDir && path.split(separator: "/").count - root.path.split(separator: "/").count < 5
+        }
+        return found
+    }
+
+    /// Foydalanuvchining o'z "Max…" ilovalari ("Max Studio", "MaxRelease", "max-play"), lekin "Maxon" emas
+    static func isOwnMaxName(_ name: String) -> Bool {
+        guard name.lowercased().hasPrefix("max") else { return false }
+        guard let f = name.dropFirst(3).first else { return true }
+        return !f.isLowercase
+    }
+
+    /// macOS yoki Apple ilovalariga tegishli oddiy nomli papkalar — hech qachon "yetim" deb ko'rsatilmaydi
+    static let systemFolderNames: Set<String> = [
+        "addressbook", "callhistorydb", "callhistorytransactions", "clouddocs", "icloud", "knowledge", "mobilesync",
+        "syncservices", "dock", "appstore", "crashreporter", "diskimages", "fileprovider", "facetime", "animoji",
+        "differentialprivacy", "quicklook", "cloudkit", "metadata", "identityservices", "garageband", "logic", "ilife",
+        "imovie", "finalcut", "motion", "compressor", "mainstage", "keynote", "pages", "numbers", "xcode", "simulator",
+        "coresimulator", "developer", "java", "oracle", "python", "homebrew", "textinput", "assistant", "siri",
+        "shortcuts", "reminders", "notes", "mail", "messages", "photos", "music", "podcasts", "books", "news",
+        "stocks", "weather", "maps", "safari", "passkit", "networkserviceproxy", "pushservice", "audiocomponents",
+        "sandbox", "coreparsec", "geoservices", "idstatuscache", "stickersmap", "wallpaper", "avpvolumecache",
+        "voicebanking", "speechsynthesis", "dictation", "familycircle", "accounts", "contacts", "calendar",
+        "caches", "temporaryitems", "logs", "preferences", "extensions", "components", "audio"
+    ]
+
+    /// "Adobe", "iZotope" kabi oddiy nomli qoldiq papkalar: ularga mos ilova ham, plagin ham topilmasa.
+    /// Hech qachon avtomatik belgilanmaydi.
+    static func vendorOrphans() -> [FileEntry] {
+        let tokens = installedTokens()
+        func inUse(_ name: String) -> Bool {
+            let n = norm(name)
+            if n.count < 4 || isOwnMaxName(name) || n.hasPrefix("apple") || systemFolderNames.contains(where: { n.hasPrefix($0) }) { return true }
+            if tokens.contains(n) { return true }
+            return tokens.contains { $0.contains(n) || n.contains($0) }
+        }
+        let specs: [(URL, String)] = [
+            (FS.home.appendingPathComponent("Library/Application Support"), "Library/Application Support"),
+            (FS.home.appendingPathComponent("Library/Caches"), "Library/Caches"),
+            (URL(fileURLWithPath: "/Library/Application Support"), "/Library/Application Support"),
+            (URL(fileURLWithPath: "/Library/Caches"), "/Library/Caches")
+        ]
+        var out: [FileEntry] = []
+        for (dir, label) in specs {
+            for c in FS.children(dir) {
+                let name = c.lastPathComponent
+                guard !name.hasPrefix("."), !isReverseDNS(name), FS.isDir(c), !Safety.isProtected(c) else { continue }
+                if (try? c.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true { continue }
+                guard !inUse(name), !containsAudioPlugin(c) else { continue }
+                let s = FS.allocatedSize(of: c)
+                guard s >= 5_000_000 else { continue }
+                var e = FileEntry(url: c, size: s, modified: FS.modified(c), selected: false, note: label)
+                e.hint = T("Mos ilova yoki plagin topilmadi", "No matching app or plug-in found", "Подходящее приложение или плагин не найдено")
+                out.append(e)
+            }
+        }
+        return out
+    }
+
     /// O'chirilgan ilovalardan qolib ketgan "yetim" fayllar.
     static func orphans() -> [FileEntry] {
         let installed = allBundleIDs()
-        func isReverseDNS(_ s: String) -> Bool {
-            s.split(separator: ".").count >= 3 && !s.contains(" ")
-        }
         func orphan(_ raw: String) -> Bool {
             let id = raw.lowercased()
             if id.hasPrefix("com.apple.") || id.hasPrefix("group.") || id.hasPrefix("apple") { return false }
@@ -128,10 +281,13 @@ enum AppScanner {
             ("Library/Preferences", "plist"),
             ("Library/Saved Application State", "savedState"),
             ("Library/HTTPStorages", nil),
-            ("Library/WebKit", nil)
+            ("Library/WebKit", nil),
+            ("/Library/Application Support", nil),
+            ("/Library/Caches", nil)
         ]
         for (dir, ext) in specs {
-            for c in FS.children(FS.home.appendingPathComponent(dir)) {
+            let base = dir.hasPrefix("/") ? URL(fileURLWithPath: dir) : FS.home.appendingPathComponent(dir)
+            for c in FS.children(base) {
                 var name = c.lastPathComponent
                 if let ext {
                     guard c.pathExtension == ext else { continue }
@@ -142,6 +298,7 @@ enum AppScanner {
                 out.append(FileEntry(url: c, size: s, modified: FS.modified(c), selected: false, note: dir))
             }
         }
+        out += vendorOrphans()
         return out.sorted { $0.size > $1.size }
     }
 }
@@ -270,17 +427,53 @@ final class UninstallerModel: ObservableObject {
     func removeOrphans() {
         guard maxLicensed() else { return }
         let sel = orphans.filter(\.selected)
+        let ids = Set(sel.map(\.id))
+        // /Library ichidagilar administrator parolini talab qiladi (Savatga emas, to'g'ridan-to'g'ri o'chadi)
+        func isSystem(_ u: URL) -> Bool {
+            let p = u.standardizedFileURL.path
+            return !p.contains("/../") && (p.hasPrefix("/Library/Application Support/") || p.hasPrefix("/Library/Caches/"))
+        }
+        let userSel = sel.filter { !isSystem($0.url) }
+        let sysAll = sel.filter { isSystem($0.url) }
+        let sysSel = sysAll.filter { !Safety.isProtected($0.url) }
+        let skippedProtected = sysAll.count - sysSel.count
         Task {
-            let r = await Task.detached { Remover.remove(sel, permanently: false) }.value
-            let failed = Set(r.failed)
-            self.orphans.removeAll { $0.selected && !failed.contains($0.url) }
-            self.message = T("\(Format.bytes(r.freed)) Savatga yuborildi.", "\(Format.bytes(r.freed)) moved to Trash.", "\(Format.bytes(r.freed)) перемещено в Корзину.")
+            let r = await Task.detached { Remover.remove(userSel, permanently: false) }.value
+            let trashFailed = Set(r.failed)
+            var err: String?
+            var permFreed: Int64 = 0
+            var permCount = 0
+            if !sysSel.isEmpty {
+                let a = await Admin.runAsync("/bin/rm -rf " + sysSel.map { Shell.quote($0.url.path) }.joined(separator: " "))
+                if !a.ok { err = a.out }
+                // Qisman muvaffaqiyat ham bo'lishi mumkin — har bir yo'l bo'yicha tekshiramiz
+                for e in sysSel where !FS.exists(e.url) {
+                    permFreed += e.size; permCount += 1
+                    History.add("O'CHIRILDI\t\(Format.bytes(e.size))\t\(e.url.path)")
+                }
+                if permFreed > 0 { History.addFreed(permFreed) }
+            }
+            let gone = Set(sel.filter { !FS.exists($0.url) }.map(\.id))
+            self.orphans.removeAll { ids.contains($0.id) && (gone.contains($0.id) || (!isSystem($0.url) && !trashFailed.contains($0.url))) }
+            var parts: [String] = []
+            if r.freed > 0 { parts.append(T("\(Format.bytes(r.freed)) Savatga yuborildi", "\(Format.bytes(r.freed)) moved to Trash", "\(Format.bytes(r.freed)) перемещено в Корзину")) }
+            if permCount > 0 { parts.append(T("\(Format.bytes(permFreed)) butunlay öçirildi", "\(Format.bytes(permFreed)) deleted permanently", "\(Format.bytes(permFreed)) удалено насовсем")) }
+            if skippedProtected > 0 { parts.append(T("\(skippedProtected) ta himoyalangan element qoldirildi", "\(skippedProtected) protected items skipped", "Защищённых элементов пропущено: \(skippedProtected)")) }
+            if !trashFailed.isEmpty { parts.append(T("\(trashFailed.count) ta elementni öçirib bölmadi", "\(trashFailed.count) items could not be removed", "Не удалось удалить элементов: \(trashFailed.count)")) }
+            if let err { parts.append(T("Administrator: \(err)", "Administrator: \(err)", "Администратор: \(err)")) }
+            self.message = parts.isEmpty ? nil : parts.joined(separator: ". ") + "."
         }
     }
 }
 
 struct UninstallerView: View {
     @EnvironmentObject var model: UninstallerModel
+    @State private var confirmSystemOrphans = false
+    private var sysSelected: [FileEntry] { model.orphans.filter { $0.selected && $0.url.path.hasPrefix("/Library/") } }
+    private var sysSelectedNames: String {
+        let n = sysSelected.prefix(4).map(\.name).joined(separator: ", ")
+        return sysSelected.count > 4 ? n + "…" : n
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -368,7 +561,7 @@ struct UninstallerView: View {
 
     @ViewBuilder var orphansPanel: some View {
         Text(T("Yetim qoldiqlar", "Orphaned leftovers", "Остатки удалённых приложений")).font(.title2.bold())
-        Text(T("Öçirilgan ilovalardan qolgan fayllar. Avtomatik belgilanmaydi — körib çiqib tanlang.", "Files left behind by deleted apps. Nothing is preselected — review and choose.", "Файлы, оставшиеся от удалённых приложений. Ничего не выбрано заранее — проверьте и выберите."))
+        Text(T("Öçirilgan ilovalardan qolgan fayllar, jumladan /Library va oddiy nomli papkalar (Adobe kabi). Avtomatik belgilanmaydi — körib çiqib tanlang.", "Files left behind by deleted apps, including /Library and plain-named folders (like Adobe). Nothing is preselected — review and choose.", "Файлы, оставшиеся от удалённых приложений, включая /Library и папки с простыми именами (например Adobe). Ничего не выбрано заранее — проверьте и выберите."))
             .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
         if model.orphansLoading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -380,9 +573,17 @@ struct UninstallerView: View {
             HStack {
                 Text(T("Jami: \(Format.bytes(model.orphans.reduce(0) { $0 + $1.size }))", "Total: \(Format.bytes(model.orphans.reduce(0) { $0 + $1.size }))", "Всего: \(Format.bytes(model.orphans.reduce(0) { $0 + $1.size }))"))
                 Spacer()
-                Button(T("Tanlanganlarni Savatga", "Move selected to Trash", "Выбранное в Корзину")) { model.removeOrphans() }
-                    .buttonStyle(GlowButtonStyle())
-                    .disabled(!model.orphans.contains(where: \.selected))
+                Button(T("Tanlanganlarni öçiriş", "Remove selected", "Удалить выбранное")) {
+                    if model.orphans.contains(where: { $0.selected && $0.url.path.hasPrefix("/Library/") }) { confirmSystemOrphans = true }
+                    else { model.removeOrphans() }
+                }
+                .buttonStyle(GlowButtonStyle())
+                .disabled(!model.orphans.contains(where: \.selected))
+                .confirmationDialog(T("/Library içidagi \(sysSelected.count) ta element (\(Format.bytes(sysSelected.reduce(0) { $0 + $1.size }))) administrator paroli bilan Savatsiz, butunlay öçiriladi: \(sysSelectedNames). Davom etasizmi?", "\(sysSelected.count) items in /Library (\(Format.bytes(sysSelected.reduce(0) { $0 + $1.size }))) will be deleted permanently with your administrator password, not moved to Trash: \(sysSelectedNames). Continue?", "Элементов в /Library: \(sysSelected.count) (\(Format.bytes(sysSelected.reduce(0) { $0 + $1.size }))) будут удалены насовсем с паролем администратора, не в Корзину: \(sysSelectedNames). Продолжить?"),
+                                    isPresented: $confirmSystemOrphans, titleVisibility: .visible) {
+                    Button(T("Öçiriş", "Delete", "Удалить"), role: .destructive) { model.removeOrphans() }
+                    Button(T("Bekor qiliş", "Cancel", "Отмена"), role: .cancel) {}
+                }
             }
         }
     }
