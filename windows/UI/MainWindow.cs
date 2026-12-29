@@ -136,7 +136,7 @@ namespace MaxClean
 
         UIElement NeedScan(string title, string sub) => Layout(Header(title, sub, DrivePicker()), new Border
         {
-            Child = V(Icon("\uE9CE", 42, Muted), Text(L.T("Avval diskni tekşiriş kerak. Odatda 1–3 daqiqa.", "Scan the disk first. Usually 1–3 minutes.", "Сначала проверьте диск. Обычно 1–3 минуты."), 15, Muted).M(0, 14, 0, 18),
+            Child = V(Icon("\uE9CE", 42, Muted), Text(L.T("Avval diskni tekşiriş kerak. Bir neça daqiqa, eski HDD diskda uzoqroq.", "Scan the disk first. Takes a few minutes, longer on an old hard drive.", "Сначала проверьте диск. Несколько минут, на старом HDD дольше."), 15, Muted).M(0, 14, 0, 18),
                 WithAlign(Btn(L.T("Diskni tekşiriş", "Scan disk", "Проверить диск"), "Glow", () => _ = ScanDisk()))) , VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
         }, null);
         static T WithAlign<T>(T e) where T : FrameworkElement { e.HorizontalAlignment = HorizontalAlignment.Center; return e; }

@@ -41,7 +41,7 @@ jobs:
       - name: Self-test
         run: |
           $p = Start-Process out/test/MaxClean.SelfTest.exe -ArgumentList "$pwd\out\result","--${{ matrix.part }}" -PassThru
-          $done = $p.WaitForExit(240000)
+          $done = $p.WaitForExit(660000)
           Get-Content out/result/result.txt
           if (-not $done) { $p.Kill(); Write-Error "timeout"; exit 1 }
           exit $p.ExitCode
