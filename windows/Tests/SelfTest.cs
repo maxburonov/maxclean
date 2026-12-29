@@ -93,6 +93,8 @@ namespace MaxClean
             Check("scan size, junction skipped, sparse = 0", n.Size == 7 << 20, n.Size.ToString());
             Check("recent", n.Recent == 2 << 20, n.Recent.ToString());
             Check("find", n.Find(b + @"\SCAN\Sub")?.Size == 5 << 20 && n.Find(b + @"\scan\nope") == null);
+            Put(b + @"\wof\c.txt", 0, true); File.WriteAllText(b + @"\wof\c.txt", string.Concat(Enumerable.Range(0, 900000).Select(i => i + " "))); long full = new Scanner().Scan(b + @"\wof").Size;
+            Sh($"compact /c /exe:lzx \"{b}\\wof\\c.txt\""); long lzx = new Scanner().Scan(b + @"\wof").Size; Check("wof size", lzx > 0 && lzx < full, full + " -> " + lzx);
             var deep = @"\\?\" + b + @"\deep\" + string.Join("\\", Enumerable.Repeat(new string('x', 60), 8)); Directory.CreateDirectory(deep); File.WriteAllBytes(deep + @"\f.bin", new byte[1 << 20]);
             Check("long path scan", new Scanner().Scan(b + @"\deep").Size == 1 << 20);
             Remover.DeleteTree(b + @"\deep"); Check("long path delete", !Directory.Exists(b + @"\deep"));

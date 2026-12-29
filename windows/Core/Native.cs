@@ -68,8 +68,9 @@ namespace MaxClean
                                     Allocated = *(long*)(p + 48), Id = *(ulong*)(p + 96),
                                     Newest = Math.Max(*(long*)(p + 8), *(long*)(p + 24)),
                                 };
-                                // Siyrak yoki siqilgan fayl (WSL, Docker diski): haqiqiy egallagan joyi
-                                if (!e.IsDir && (e.Attr & 0xA00) != 0)
+                                // Siyrak yoki siqilgan fayl (WSL, Docker diski) va hajmi 0 ko'ringan (WOF bilan siqilgan) fayl: haqiqiy egallagan joyi.
+                                // Bulutda turgan OneDrive fayllari (0x441000) bundan mustasno
+                                if (!e.IsDir && ((e.Attr & 0xA00) != 0 || (e.Allocated == 0 && *(long*)(p + 40) > 1024 && (e.Attr & 0x441000) == 0)))
                                 {
                                     uint lo = GetCompressedFileSizeW(Long(Join(dir, name)), out uint hi);
                                     if (lo != uint.MaxValue || Marshal.GetLastWin32Error() == 0) e.Allocated = ((long)hi << 32) | lo;
