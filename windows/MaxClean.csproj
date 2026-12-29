@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- .NET Framework 4.8: Windows 10 (1903+) va Windows 11 da tayyor turadi, foydalanuvchi hech narsa o'rnatmaydi -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>MaxClean</RootNamespace>
+    <AssemblyName>MaxClean</AssemblyName>
+    <Product>Max Clean</Product>
+    <AssemblyTitle>Max Clean</AssemblyTitle>
+    <Company>Max Buronov</Company>
+    <Version Condition="'$(Version)' == ''">0.4.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <!-- Sinov versiyasi (-p:SelfTest=true): testlar va ekran rasmlari. Tarqatiladigan exe'ga kirmaydi. -->
+  <PropertyGroup Condition="'$(SelfTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);SELFTEST</DefineConstants>
+    <AssemblyName>MaxClean.SelfTest</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Core/*.cs;UI/*.cs;Program.cs" />
+    <Compile Include="Tests/*.cs" Condition="'$(SelfTest)' == 'true'" />
+    <EmbeddedResource Include="UI/Styles.xaml" LogicalName="Styles.xaml" />
+    <EmbeddedResource Include="../docs/icon.png" LogicalName="icon.png" />
+    <Reference Include="PresentationCore;PresentationFramework;WindowsBase;System.Xaml" />
+    <Reference Include="System.Management;System.Numerics;System.ServiceProcess;System.Web.Extensions" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

@@ -5,3 +5,6 @@ build.status
 .rebuild
 .DS_Store
 *.xcodeproj/xcuserdata/
+windows/bin/
+windows/obj/
+windows/out/

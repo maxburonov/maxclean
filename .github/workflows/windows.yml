@@ -1,0 +1,64 @@
+name: Build Max Clean (Windows)
+
+on:
+  push:
+    paths: ["windows/**", ".github/workflows/windows.yml", ".version"]
+  pull_request:
+    paths: ["windows/**", ".github/workflows/windows.yml", ".version"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          $v = (Get-Content ../.version -Raw).Trim()
+          dotnet build -c Release -nologo -p:Version=$v -o out/app
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet build -c Release -nologo -p:Version=$v -p:SelfTest=true -o out/test --no-incremental
+          if ($LASTEXITCODE) { exit 1 }
+
+      # Mashina bir martalik, shuning uchun tozalash chinakam bajariladi
+      - name: Self-test
+        run: |
+          $p = Start-Process out/test/MaxClean.SelfTest.exe -ArgumentList "$pwd\out\result","--clean" -PassThru
+          if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "timeout"; exit 1 }
+          Get-Content out/result/result.txt
+          exit $p.ExitCode
+
+      - name: Launch check
+        run: |
+          $p = Start-Process out/app/MaxClean.exe -PassThru
+          Start-Sleep 8
+          $p.Refresh()
+          if ($p.HasExited -or $p.MainWindowTitle -ne "Max Clean") { Write-Error "did not start"; exit 1 }
+          "window: $($p.MainWindowTitle), memory: $([int]($p.WorkingSet64/1MB)) MB"
+          $p.Kill()
+
+      # Ekran rasmlari jurnalga (artifact limitini egallamaslik uchun)
+      - name: Screenshots
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          foreach ($f in Get-ChildItem out/result/*.jpg -ErrorAction SilentlyContinue) {
+            "SHOT $($f.Name)"
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "B64 $_" }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        with:
+          name: MaxClean-Windows
+          path: windows/out/app/MaxClean.exe
+          retention-days: 7
