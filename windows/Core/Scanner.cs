@@ -60,12 +60,14 @@ namespace MaxClean
         readonly long recentFrom = DateTime.UtcNow.AddDays(-7).ToFileTimeUtc();
         readonly ConcurrentDictionary<ulong, byte> seen = new ConcurrentDictionary<ulong, byte>();
         readonly string win = Dirs.Windows;
+        bool ntfs;
 
         public Scanner(CancellationToken ct = default) { this.ct = ct; }
 
         public Node Scan(string root)
         {
             var n = new Node { Name = root };
+            try { ntfs = new DriveInfo(root.Substring(0, 3)).DriveFormat == "NTFS"; } catch { }
             Walk(n, root, 0, root.Equals(win, StringComparison.OrdinalIgnoreCase));
             ct.ThrowIfCancellationRequested();
             return n;
@@ -82,7 +84,8 @@ namespace MaxClean
             {
                 if (e.IsLink) continue;
                 if (e.IsDir) { n.Dirs.Add(new Node { Name = e.Name, Parent = n }); continue; }
-                if (inWin && e.Id != 0 && !seen.TryAdd(e.Id, 0)) continue;
+                // Bitta faylning bir nechta nomi (hardlink) bir marta sanaladi. Windows'dan tashqarida mayda fayllar xotira uchun tekshirilmaydi
+                if ((inWin || (ntfs && e.Allocated >= 32 << 10)) && e.Id != 0 && !seen.TryAdd(e.Id, 0)) continue;
                 size += e.Allocated;
                 if (e.Newest >= recentFrom) recent += e.Allocated;
                 if (e.Allocated >= 1 << 20) n.Files.Add(new BigFile { Name = e.Name, Dir = n, Size = e.Allocated, Newest = e.Newest });

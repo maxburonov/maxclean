@@ -95,6 +95,8 @@ namespace MaxClean
             Check("find", n.Find(b + @"\SCAN\Sub")?.Size == 5 << 20 && n.Find(b + @"\scan\nope") == null);
             Put(b + @"\wof\c.txt", 0, true); File.WriteAllText(b + @"\wof\c.txt", string.Concat(Enumerable.Range(0, 900000).Select(i => i + " "))); long full = new Scanner().Scan(b + @"\wof").Size;
             Sh($"compact /c /exe:lzx \"{b}\\wof\\c.txt\""); long lzx = new Scanner().Scan(b + @"\wof").Size; Check("wof size", lzx > 0 && lzx < full, full + " -> " + lzx);
+            Put(b + @"\hl\a.bin", 2 << 20, true); Sh($"mklink /H \"{b}\\hl\\b.bin\" \"{b}\\hl\\a.bin\"");
+            Check("hardlink once", File.Exists(b + @"\hl\b.bin") && new Scanner().Scan(b + @"\hl").Size == 2 << 20);
             var deep = @"\\?\" + b + @"\deep\" + string.Join("\\", Enumerable.Repeat(new string('x', 60), 8)); Directory.CreateDirectory(deep); File.WriteAllBytes(deep + @"\f.bin", new byte[1 << 20]);
             Check("long path scan", new Scanner().Scan(b + @"\deep").Size == 1 << 20);
             Remover.DeleteTree(b + @"\deep"); Check("long path delete", !Directory.Exists(b + @"\deep"));
@@ -178,7 +180,7 @@ namespace MaxClean
                     await Shot(w, dir, "0-start");
                     Say("scanning"); var sw = Stopwatch.StartNew(); await w.ScanForTest(); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
                     var t = w.trees[Dirs.SystemRoot]; var d = new DriveInfo(Dirs.SystemRoot); long used = d.TotalSize - d.TotalFreeSpace;
-                    Check("measured vs used", Math.Abs(t.Size - used) < used * .08, Fmt.Bytes(t.Size) + " / " + Fmt.Bytes(used));
+                    Check("measured vs used", Math.Abs(t.Size - used) < used * .05, Fmt.Bytes(t.Size) + " / " + Fmt.Bytes(used));
                     foreach (var f in Diagnosis.Run(t)) Say($"WHY {Fmt.Bytes(f.Size),10}  {f.Title}  {f.Path}  [{f.Act}] recent {Fmt.Bytes(f.Recent)}");
                     int i = 1;
                     await Shot(w, dir, "1-smart");
