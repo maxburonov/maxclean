@@ -152,8 +152,19 @@ namespace MaxClean
             foreach (var s in running) Check("service back: " + s, new ServiceController(s).Status != ServiceControllerStatus.Stopped, new ServiceController(s).Status.ToString());
         }
 
+        static void ScanSpeed()
+        {
+            var sc = new Scanner(); var sw = Stopwatch.StartNew();
+            using (new System.Threading.Timer(_ => Say($"  {sw.Elapsed.TotalSeconds:0}s {Fmt.Bytes(sc.Bytes)} {sc.Count} items {sc.Current} threads {Process.GetCurrentProcess().Threads.Count} cpu {Process.GetCurrentProcess().TotalProcessorTime.TotalSeconds:0}s"), null, 5000, 10000))
+            {
+                var t = sc.Scan(Dirs.SystemRoot); Say($"scan speed {sw.Elapsed.TotalSeconds:0.0} s, {sc.Count} items, {Fmt.Bytes(t.Size)}"); sw.Restart();
+                Diagnosis.Run(t); Say($"scan diagnosis {sw.Elapsed.TotalSeconds:0.0} s");
+            }
+        }
+
         static void Shots(string dir)
         {
+            ScanSpeed();
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             Exception err = null;
             app.Startup += async (s, e) =>
