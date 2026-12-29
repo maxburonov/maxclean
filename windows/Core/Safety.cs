@@ -40,7 +40,8 @@ namespace MaxClean
 
         static bool Inside(string p, string dir) => p.StartsWith(dir + "\\", IC);
 
-        public static bool IsProtected(string path)
+        /// checkDisk=false — faqat yo'l bo'yicha (ro'yxat chizish uchun, diskka murojaatsiz). O'chirishdan oldin doim to'liq tekshiriladi
+        public static bool IsProtected(string path, bool checkDisk = true)
         {
             if (string.IsNullOrWhiteSpace(path) || path.Length < 4 || path[1] != ':' || path[2] != '\\') return true;
             var p = path.TrimEnd('\\');
@@ -56,7 +57,7 @@ namespace MaxClean
                 if (!rest.Contains("\\")) return true;
                 if (!Inside(p, Dirs.Home) && !Inside(p, Root + @"Users\Public")) return true;
             }
-            return Native.HasReparse(Path.GetDirectoryName(p));
+            return checkDisk && Native.HasReparse(Path.GetDirectoryName(p));
         }
     }
 

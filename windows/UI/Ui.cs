@@ -84,7 +84,11 @@ namespace MaxClean
             lin.GradientStops.Add(new GradientStop(Color.FromRgb(74, 26, 140), 0)); lin.GradientStops.Add(new GradientStop(Color.FromRgb(42, 15, 94), .5)); lin.GradientStops.Add(new GradientStop(Color.FromRgb(22, 8, 64), 1));
             var rad = new RadialGradientBrush(Color.FromArgb(230, 122, 46, 184), Color.FromArgb(0, 122, 46, 184)) { Center = new Point(1, 0), GradientOrigin = new Point(1, 0), RadiusX = .65, RadiusY = .9 };
             g.Children.Add(new GeometryDrawing(lin, null, r)); g.Children.Add(new GeometryDrawing(rad, null, r));
-            return new DrawingBrush(g) { Stretch = Stretch.Fill };
+            // Har qayta chizishda gradient hisoblanmasin: kuchsiz videokartada aynan shu qotiradi
+            var v = new DrawingVisual();
+            using (var dc = v.RenderOpen()) dc.DrawRectangle(new DrawingBrush(g) { Stretch = Stretch.Fill }, null, new Rect(0, 0, 960, 640));
+            var bmp = new RenderTargetBitmap(960, 640, 96, 96, PixelFormats.Pbgra32); bmp.Render(v); bmp.Freeze();
+            var br = new ImageBrush(bmp) { Stretch = Stretch.Fill }; br.Freeze(); return br;
         }
     }
 }

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
 
 namespace MaxClean
 {
@@ -64,45 +63,81 @@ namespace MaxClean
 
         public Scanner(CancellationToken ct = default) { this.ct = ct; }
 
+        /// Bir vaqtda diskka murojaat qiladigan oqimlar. Ko'p bo'lsa butun kompyuter sekinlashadi, HDD'da esa tekshiruvning o'zi ham.
+        public static int ThreadsFor(string root) => Native.SeekPenalty(root) ? 1 : Math.Max(2, Math.Min(6, Environment.ProcessorCount - 1));
+        public static int? ForceThreads;   // faqat sinov uchun
+
+        struct Job { public Node Node; public string Path; public bool InWin; }
+
         public Node Scan(string root)
         {
             var n = new Node { Name = root };
             try { ntfs = new DriveInfo(root.Substring(0, 3)).DriveFormat == "NTFS"; } catch { }
-            Walk(n, root, 0, root.Equals(win, StringComparison.OrdinalIgnoreCase));
+            int threads = ForceThreads ?? ThreadsFor(root);
+            var later = new ConcurrentBag<Job>();
+            RunAll(new[] { new Job { Node = n, Path = root, InWin = root.Equals(win, StringComparison.OrdinalIgnoreCase) } }, threads, later);
+            // WinSxS oxirida: fayllarining ko'pi System32 bilan umumiy, shunda uning o'z hajmi chiqadi
+            RunAll(later.ToArray(), threads, null);
             ct.ThrowIfCancellationRequested();
+            var order = n.All().ToList();   // ota-papka doim bolasidan oldin
+            for (int i = order.Count - 1; i > 0; i--) { order[i].Parent.Size += order[i].Size; order[i].Parent.Recent += order[i].Recent; }
             return n;
         }
 
-        void Walk(Node n, string path, int depth, bool inWin)
+        void RunAll(Job[] start, int threads, ConcurrentBag<Job> later)
         {
-            if (ct.IsCancellationRequested) return;
-            if (depth < 5) Current = path;
-            var list = Native.List(path);
-            if (list == null) { n.Denied = true; return; }
+            if (start.Length == 0) return;
+            using (var queue = new BlockingCollection<Job>(new ConcurrentStack<Job>()))
+            {
+                int pending = start.Length; Exception error = null;
+                foreach (var j in start) queue.Add(j);
+                void Work()
+                {
+                    foreach (var j in queue.GetConsumingEnumerable())
+                    {
+                        try
+                        {
+                            if (!ct.IsCancellationRequested && error == null)
+                                foreach (var c in Read(j, later)) { Interlocked.Increment(ref pending); queue.Add(c); }
+                        }
+                        catch (Exception e) { error = e; }
+                        if (Interlocked.Decrement(ref pending) == 0) queue.CompleteAdding();
+                    }
+                }
+                var ts = Enumerable.Range(0, threads).Select(_ => new Thread(Work) { IsBackground = true, Priority = ThreadPriority.BelowNormal }).ToList();
+                foreach (var t in ts) t.Start();
+                foreach (var t in ts) t.Join();
+                if (error != null) throw error;
+            }
+        }
+
+        List<Job> Read(Job j, ConcurrentBag<Job> later)
+        {
+            var n = j.Node; var jobs = new List<Job>();
+            Current = j.Path;
+            var list = Native.List(j.Path);
+            if (list == null) { n.Denied = true; return jobs; }
             long size = 0, recent = 0;
             foreach (var e in list)
             {
                 if (e.IsLink) continue;
-                if (e.IsDir) { n.Dirs.Add(new Node { Name = e.Name, Parent = n }); continue; }
+                if (e.IsDir)
+                {
+                    var d = new Node { Name = e.Name, Parent = n }; n.Dirs.Add(d);
+                    var p = Native.Join(j.Path, e.Name);
+                    var job = new Job { Node = d, Path = p, InWin = j.InWin || p.Equals(win, StringComparison.OrdinalIgnoreCase) };
+                    if (later != null && j.InWin && e.Name.Equals("WinSxS", StringComparison.OrdinalIgnoreCase)) later.Add(job); else jobs.Add(job);
+                    continue;
+                }
                 // Bitta faylning bir nechta nomi (hardlink) bir marta sanaladi. Windows'dan tashqarida mayda fayllar xotira uchun tekshirilmaydi
-                if ((inWin || (ntfs && e.Allocated >= 32 << 10)) && e.Id != 0 && !seen.TryAdd(e.Id, 0)) continue;
+                if ((j.InWin || (ntfs && e.Allocated >= 32 << 10)) && e.Id != 0 && !seen.TryAdd(e.Id, 0)) continue;
                 size += e.Allocated;
                 if (e.Newest >= recentFrom) recent += e.Allocated;
                 if (e.Allocated >= 1 << 20) n.Files.Add(new BigFile { Name = e.Name, Dir = n, Size = e.Allocated, Newest = e.Newest });
             }
-            Interlocked.Add(ref Bytes, size);
-            Interlocked.Add(ref Count, list.Count);
-
-            void Go(Node d) { var p = Native.Join(path, d.Name); Walk(d, p, depth + 1, inWin || (depth == 0 && p.Equals(win, StringComparison.OrdinalIgnoreCase))); }
-            // WinSxS oxirida: fayllarining ko'pi System32 bilan umumiy, shunda uning o'z hajmi chiqadi
-            var last = inWin ? n.Dirs.FirstOrDefault(d => d.Name.Equals("WinSxS", StringComparison.OrdinalIgnoreCase)) : null;
-            var dirs = n.Dirs.Where(d => d != last).ToList();
-            if (depth < 5 && dirs.Count > 1) Parallel.ForEach(dirs, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(4, Environment.ProcessorCount) }, Go);
-            else foreach (var d in dirs) Go(d);
-            if (last != null) Go(last);
-
-            foreach (var d in n.Dirs) { size += d.Size; recent += d.Recent; }
             n.Size = size; n.Recent = recent;
+            Interlocked.Add(ref Bytes, size); Interlocked.Add(ref Count, list.Count);
+            return jobs;
         }
     }
 }

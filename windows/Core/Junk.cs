@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.ServiceProcess;
+using System.Threading;
 using Microsoft.Win32;
 
 namespace MaxClean
@@ -116,12 +117,15 @@ namespace MaxClean
             return l;
         }
 
+        static CancellationToken ct;
+
         static bool OldEnough(Entry e, double hours) => hours <= 0 || e.Newest < DateTime.UtcNow.AddHours(-hours).ToFileTimeUtc();
 
         /// Papkadagi eng yangi vaqt va umumiy hajm
         static (long size, long newest) Measure(string dir)
         {
             long s = 0, t = 0;
+            ct.ThrowIfCancellationRequested();
             foreach (var e in Native.List(dir) ?? new List<Entry>())
             {
                 if (e.IsDir) { if (!e.IsLink) { var r = Measure(Native.Join(dir, e.Name)); s += r.size; t = Math.Max(t, r.newest); } }
@@ -134,6 +138,7 @@ namespace MaxClean
         static long Process(JunkItem it, string dir, bool root, bool clean)
         {
             long sum = 0;
+            ct.ThrowIfCancellationRequested();
             foreach (var e in Native.List(dir) ?? new List<Entry>())
             {
                 var p = Native.Join(dir, e.Name);
@@ -179,8 +184,9 @@ namespace MaxClean
             { it.Blocked = true; it.Hint = L.T("Avval kompyuterni qayta yoqing: yangilaniş kutmoqda", "Restart first: an update is pending", "Сначала перезагрузите ПК: ожидается обновление"); }
         }
 
-        public static List<JunkItem> Scan(Action<double, string> progress)
+        public static List<JunkItem> Scan(Action<double, string> progress, CancellationToken token = default)
         {
+            ct = token;
             var rules = Rules(); int i = 0;
             foreach (var it in rules)
             {
@@ -203,6 +209,7 @@ namespace MaxClean
 
         public static long Clean(JunkItem it)
         {
+            ct = default; // boshlangan tozalash yarmida uzilmaydi
             CheckBlocked(it);
             if (it.Blocked) return 0;
             long freed = 0;

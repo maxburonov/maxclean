@@ -26,6 +26,9 @@ namespace MaxClean
         List<JunkItem> junk;
         List<Finding> findings;
         List<InstalledApp> apps;
+        List<(BigFile f, string path)> bigs;
+        List<Drv> drives = new List<Drv>();
+        bool appsLoading;
         internal Node mapAt;
         readonly Dictionary<string, (long size, Action removed)> picked = new Dictionary<string, (long, Action)>(StringComparer.OrdinalIgnoreCase);
         string notice;
@@ -53,6 +56,7 @@ namespace MaxClean
             };
             Closing += OnClosing;
             Render();
+            Loaded += async (s, e) => { await LoadDrives(); if (!busy && shell.ColumnDefinitions.Count > 0) Render(); }; // kalit yozilayotgan bo'lsa oynaga tegilmaydi
         }
 
         void OnClosing(object s, CancelEventArgs e)
@@ -109,7 +113,7 @@ namespace MaxClean
             var langs = H();
             foreach (Lang l in Enum.GetValues(typeof(Lang)))
             {
-                var b = Btn(l.ToString().ToUpper(), "Row", () => { L.Current = l; Settings.Set("lang", l.ToString()); junk = null; Refind(); Render(); });
+                var b = Btn(l.ToString().ToUpper(), "Row", async () => { L.Current = l; Settings.Set("lang", l.ToString()); junk = null; Render(); await Refind(); Render(); });
                 b.FontSize = 12.5; b.Padding = new Thickness(10, 5, 10, 5); if (l == L.Current) b.Background = C("#26FFFFFF");
                 langs.Children.Add(b);
             }
@@ -143,24 +147,32 @@ namespace MaxClean
 
         internal static List<DriveInfo> Drives() => DriveInfo.GetDrives().Where(d => { try { return d.IsReady && (d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable); } catch { return false; } }).ToList();
 
+        class Drv { public string Name, Label; public long Total, Free; }
+
+        /// Disklar holati fonda o'qiladi: uyqudagi disk yoki kartrider oynani qotirmasin
+        async Task LoadDrives()
+        {
+            drives = await Task.Run(() => Drives().Select(d => { try { return new Drv { Name = d.Name, Label = d.VolumeLabel, Total = d.TotalSize, Free = d.TotalFreeSpace }; } catch { return null; } }).Where(d => d != null && d.Total > 0).ToList());
+        }
+
         UIElement DrivePicker()
         {
-            var ds = Drives(); if (ds.Count < 2) return null;
+            var ds = drives; if (ds.Count < 2) return null;
             var p = H();
             foreach (var d in ds.Take(6))
             {
-                var b = Btn(d.Name.TrimEnd('\\'), "Ghost", () => { drive = d.Name; mapAt = Tree; picked.Clear(); notice = null; Refind(); Render(); }).M(6);
+                var b = Btn(d.Name.TrimEnd('\\'), "Ghost", async () => { drive = d.Name; mapAt = Tree; picked.Clear(); notice = null; await Refind(); Render(); }).M(6);
                 if (d.Name == drive) b.BorderThickness = new Thickness(0);
                 b.Opacity = d.Name == drive ? 1 : .55; p.Children.Add(b);
             }
             return p;
         }
 
-        UIElement DriveCard(DriveInfo d)
+        UIElement DriveCard(Drv d)
         {
-            long used = d.TotalSize - d.TotalFreeSpace; double f = (double)used / d.TotalSize;
-            return Card(V(Cols((-1, Text((string.IsNullOrEmpty(d.VolumeLabel) ? L.T("Disk", "Disk", "Диск") : d.VolumeLabel) + " (" + d.Name.TrimEnd('\\') + ")", 14, null, FontWeights.SemiBold)),
-                (0, Text(Fmt.Bytes(d.TotalFreeSpace) + L.T(" böş", " free", " свободно") + " / " + Fmt.Bytes(d.TotalSize), 13.5, Muted))),
+            long used = d.Total - d.Free; double f = (double)used / d.Total;
+            return Card(V(Cols((-1, Text((string.IsNullOrEmpty(d.Label) ? L.T("Disk", "Disk", "Диск") : d.Label) + " (" + d.Name.TrimEnd('\\') + ")", 14, null, FontWeights.SemiBold)),
+                (0, Text(Fmt.Bytes(d.Free) + L.T(" böş", " free", " свободно") + " / " + Fmt.Bytes(d.Total), 13.5, Muted))),
                 Bar(f, 7, f > .9 ? Red : f > .8 ? Orange : White).M(0, 10)), 16);
         }
 
@@ -169,7 +181,7 @@ namespace MaxClean
         {
             var body = V();
             if (notice != null) body.Children.Add(Card(Cols((34, Icon("\uE73E", 20, Green)), (-1, Text(notice, 15, null, null, true).M(6))), 14).M(0, 0, 0, 14));
-            foreach (var d in Drives().Take(4)) body.Children.Add(((FrameworkElement)DriveCard(d)).M(0, 0, 0, 10));
+            foreach (var d in drives.Take(4)) body.Children.Add(((FrameworkElement)DriveCard(d)).M(0, 0, 0, 10));
 
             if (junk == null || findings == null)
             {
@@ -219,8 +231,8 @@ namespace MaxClean
                 Button b = f.Act == Act.None ? null : Btn(f.Button, "Ghost", () => _ = Do(f));
                 list.Children.Add(Card(Cols((-1, info), (110, WithAlign(tags)), (0, b)), 16, 16).M(0, 0, 0, 9));
             }
-            var d = new DriveInfo(drive);
-            string sub = L.T("Band: ", "Used: ", "Занято: ") + Fmt.Bytes(d.TotalSize - d.TotalFreeSpace) + " / " + Fmt.Bytes(d.TotalSize) + "  ·  " + L.T("ölçandi: ", "measured: ", "измерено: ") + Fmt.Bytes(Tree.Size);
+            var d = drives.FirstOrDefault(x => x.Name == drive) ?? new Drv();
+            string sub = L.T("Band: ", "Used: ", "Занято: ") + Fmt.Bytes(d.Total - d.Free) + " / " + Fmt.Bytes(d.Total) + "  ·  " + L.T("ölçandi: ", "measured: ", "измерено: ") + Fmt.Bytes(Tree.Size);
             return Layout(Header(title, sub, H(DrivePicker(), Btn(L.T("Qayta tekşiriş", "Rescan", "Проверить снова"), "Ghost", () => _ = ScanDisk()).M(10))), Scroll(list), null);
         }
 
@@ -324,13 +336,13 @@ namespace MaxClean
         {
             string title = L.T("Katta fayllar", "Large files", "Большие файлы");
             if (Tree == null) return NeedScan(title, L.T("100 MB dan katta fayllar", "Files over 100 MB", "Файлы больше 100 МБ"));
-            var files = Tree.All().SelectMany(n => n.Files).Where(f => f.Size >= 100 << 20 ).OrderByDescending(f => f.Size).Select(f => (f, path: f.Path)).Where(x => !Safety.IsProtected(x.path)).Take(200).ToList();
+            var files = bigs ?? new List<(BigFile f, string path)>();
             var foot = Footer(out var refresh);
             var list = V();
             if (files.Count == 0) list.Children.Add(Text(L.T("Katta fayl topilmadi.", "No large files found.", "Больших файлов нет."), 15, Muted));
             foreach (var (f, path) in files)
             {
-                var ck = Pick(path, f.Size, () => { f.Dir.Files.Remove(f); f.Dir.Shrink(f.Size, 0); }, refresh);
+                var ck = Pick(path, f.Size, () => { bigs?.RemoveAll(x => x.f == f); f.Dir.Files.Remove(f); f.Dir.Shrink(f.Size, 0); }, refresh);
                 var open = Btn("", "Row", () => Tools.Reveal(path)); open.ToolTip = path;
                 open.Content = Cols((-1, V(Text(f.Name, 14), Text(f.Dir.Path, 12, Muted))), (100, WithAlign(Text(f.Date.ToString("dd.MM.yyyy"), 12.5, Muted))), (90, new Border { HorizontalAlignment = HorizontalAlignment.Right, Child = Text(Fmt.Bytes(f.Size), 14) }));
                 list.Children.Add(Cols((30, ck), (-1, open)));
@@ -340,19 +352,27 @@ namespace MaxClean
 
         UIElement AppsPage()
         {
-            apps = apps ?? InstalledApp.All(trees.TryGetValue(Dirs.SystemRoot, out var t) ? t : null);
             var list = V();
-            foreach (var a in apps)
+            if (apps == null) { list.Children.Add(Text(L.T("Yuklanmoqda…", "Loading…", "Загрузка…"), 15, Muted).M(8, 8)); _ = LoadApps(); }
+            foreach (var a in apps ?? new List<InstalledApp>())
                 list.Children.Add(Cols((-1, V(Text(a.Name, 14.5), Text(a.Publisher + (a.Date is DateTime d ? (a.Publisher == "" ? "" : "  ·  ") + d.ToString("dd.MM.yyyy") : ""), 12.5, Muted))),
                     (90, new Border { HorizontalAlignment = HorizontalAlignment.Right, Child = Text(a.Size > 0 ? Fmt.Bytes(a.Size) : "—", 14) }), (0, Btn(L.T("Öçiriş", "Uninstall", "Удалить"), "Ghost", () => a.StartUninstall()).M(16))).M(8, 7, 0, 7));
             var right = H(Btn(L.T("Store ilovalari", "Store apps", "Приложения Store"), "Ghost", () => Tools.Open("ms-settings:appsfeatures")), Btn(L.T("Yangilaş", "Refresh", "Обновить"), "Ghost", () => { apps = null; Render(); }).M(8));
             return Layout(Header(L.T("Ilovalar", "Applications", "Приложения"), L.T("Eng köp joy oladiganlari yuqorida", "Largest first", "Самые большие сверху"), right), Card(Scroll(list), 12), null);
         }
 
+        async Task LoadApps()
+        {
+            if (appsLoading) return;
+            appsLoading = true; trees.TryGetValue(Dirs.SystemRoot, out var t);
+            try { apps = await Task.Run(() => InstalledApp.All(t)); } finally { appsLoading = false; }
+            if (page == Page.Apps && !busy) Render();
+        }
+
         // ---------------- Tanlash va Savatga yuborish ----------------
         CheckBox Pick(string path, long size, Action removed, Action refresh)
         {
-            bool prot = Safety.IsProtected(path);
+            bool prot = Safety.IsProtected(path, false);
             var ck = new CheckBox { IsEnabled = !prot, IsChecked = picked.ContainsKey(path) };
             System.Windows.Automation.AutomationProperties.SetName(ck, path);
             ToolTipService.SetShowOnDisabled(ck, true);
@@ -385,29 +405,38 @@ namespace MaxClean
                 }
             }, sta: true);
             foreach (var d in done) d();
-            picked.Clear(); junk = null; Refind();
+            picked.Clear(); junk = null; await Refind();
             notice = (moved > 0 ? Fmt.Bytes(moved) + L.T(" Savatga ketdi. Joy böşaşi uçun Savatni böşating.", " moved. Empty the Recycle Bin to free the space.", " в Корзине. Очистите её, чтобы освободить место.") : "")
                 + (failed > 0 ? "  " + failed + L.T(" tasi öçmadi (oçiq bölişi mumkin).", " couldn't be moved (may be open).", " не удалось (возможно, открыты).") : "");
             Render();
         }
 
         // ---------------- Amallar ----------------
-        void Refind() { findings = Tree == null ? null : Diagnosis.Run(Tree); if (mapAt != null && mapAt.Path.Substring(0, 3) != drive) mapAt = Tree; }
+        async Task Refind()
+        {
+            var t = Tree; var r = t == null ? default : await Task.Run(() => Analyze(t));
+            if (t != Tree) return;   // shu orada boshqa disk tanlangan
+            findings = r.f; bigs = r.b;
+            if (mapAt != null && mapAt.Path.Substring(0, 3) != drive) mapAt = Tree;
+        }
+
+        static (List<Finding> f, List<(BigFile, string)> b) Analyze(Node t) => (Diagnosis.Run(t),
+            t.All().SelectMany(n => n.Files).Where(f => f.Size >= 100 << 20).OrderByDescending(f => f.Size).Select(f => (f, path: f.Path)).Where(x => !Safety.IsProtected(x.path)).Take(200).ToList());
 
         async Task ScanAll() { drive = Dirs.SystemRoot; if (await ScanDisk(false)) await ScanJunk(true, false); page = Page.Smart; Render(); }
 
         async Task<bool> ScanDisk(bool render = true)
         {
-            Node t = null; List<Finding> f = null; var root = drive; string title = L.T("Disk tekşirilmoqda", "Scanning disk", "Проверка диска") + " " + root;
+            Node t = null; (List<Finding> f, List<(BigFile, string)> b) f = default; var root = drive; string title = L.T("Disk tekşirilmoqda", "Scanning disk", "Проверка диска") + " " + root;
             long used = 1; try { var d = new DriveInfo(root); used = Math.Max(1, d.TotalSize - d.TotalFreeSpace); } catch { }
             await Busy(title, false, (p, ct) =>
             {
                 var s = new Scanner(ct);
-                using (new Timer(_ => p(Math.Min(.99, (double)Interlocked.Read(ref s.Bytes) / used), s.Current), null, 0, 150)) t = s.Scan(root);
-                f = Diagnosis.Run(t);
+                using (new Timer(_ => p(Math.Min(.99, (double)Interlocked.Read(ref s.Bytes) / used), Interlocked.Read(ref s.Count).ToString("N0") + L.T(" ta fayl", " files", " файлов") + "  ·  " + s.Current), null, 0, 200)) t = s.Scan(root);
+                p(.99, L.T("Natija hisoblanmoqda", "Working out the results", "Подсчёт результатов")); f = Analyze(t);
             });
-            if (t == null || f == null) { if (render) Render(); return false; }
-            trees[root] = t; mapAt = t; findings = f; apps = null; picked.Clear(); notice = null;
+            if (t == null || f.f == null) { if (render) Render(); return false; }
+            trees[root] = t; mapAt = t; findings = f.f; bigs = f.b; apps = null; picked.Clear(); notice = null;
             if (render) Render();
             return true;
         }
@@ -416,7 +445,7 @@ namespace MaxClean
         {
             if (junk != null && !force) return;
             List<JunkItem> r = null;
-            await Busy(L.T("Keraksiz fayllar qidirilmoqda", "Looking for junk", "Поиск ненужных файлов"), false, (p, ct) => r = Junk.Scan((x, s) => { ct.ThrowIfCancellationRequested(); p(x, s); }));
+            await Busy(L.T("Keraksiz fayllar qidirilmoqda", "Looking for junk", "Поиск ненужных файлов"), false, (p, ct) => r = Junk.Scan((x, s) => { ct.ThrowIfCancellationRequested(); p(x, s); }, ct));
             if (r != null) { junk = r; notice = null; }
             if (render) Render();
         }
@@ -432,7 +461,7 @@ namespace MaxClean
             { for (int i = 0; i < items.Count; i++) { p((double)i / items.Count, items[i].Title); freed += Junk.Clean(items[i]); } });
             await ScanJunk(true, false);
             // Xarita ham haqiqatga mos bo'lsin: eski o'lchov endi noto'g'ri
-            trees.Remove(Dirs.SystemRoot); mapAt = null; findings = null;
+            trees.Remove(Dirs.SystemRoot); mapAt = null; findings = null; bigs = null;
             notice = L.T("Böşatildi: ", "Freed: ", "Освобождено: ") + Fmt.Bytes(freed) + L.T(". Hozir böş joy: ", ". Free space now: ", ". Сейчас свободно: ") + Fmt.Bytes(Free());
             Render();
         }
@@ -443,18 +472,24 @@ namespace MaxClean
             if (busy) return;
             busy = true; critical = uncancellable; cancel = new CancellationTokenSource(); var ct = cancel.Token;
             var pct = Text("", 34, null, FontWeights.Light); var what = Text("", 12.5, Muted); what.MaxWidth = 420; what.TextTrimming = TextTrimming.CharacterEllipsis;
-            var bar = new Border { Child = Bar(0), Width = 420 };
-            var panel = V(WithAlign(Text(title, 20, null, FontWeights.SemiBold)), WithAlign(pct).M(0, 12, 0, 12), bar, WithAlign(what).M(0, 12));
+            var time = Text("", 12.5, Muted);
+            var fill = new Border { CornerRadius = new CornerRadius(3), Background = Orchid, HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+            var bar = new Grid { Width = 420, Height = 6 }; bar.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = C("#1FFFFFFF") }); bar.Children.Add(fill);
+            var panel = V(WithAlign(Text(title, 20, null, FontWeights.SemiBold)), WithAlign(pct).M(0, 12, 0, 12), bar, WithAlign(what).M(0, 12), WithAlign(time).M(0, 4));
             if (!uncancellable) panel.Children.Add(WithAlign(Btn(L.T("Töxtatiş", "Stop", "Остановить"), "Ghost", () => cancel.Cancel())).M(0, 18));
             Overlay(panel);
             Exception err = null;
-            void Report(double x, string s) => Dispatcher.BeginInvoke(new Action(() => { pct.Text = (int)(x * 100) + "%"; bar.Child = Bar(x); what.Text = s; }));
+            double lastX = 0; string lastS = ""; var sw = System.Diagnostics.Stopwatch.StartNew();
+            void Report(double x, string s) { lastS = s; Volatile.Write(ref lastX, x); }
+            void Tick() { pct.Text = (int)(lastX * 100) + "%"; fill.Width = 420 * Math.Max(0, Math.Min(1, lastX)); what.Text = lastS; time.Text = sw.Elapsed.ToString(@"m\:ss"); }
+            var ui = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) }; ui.Tick += (s, e) => Tick(); ui.Start(); Tick();
             var tcs = new TaskCompletionSource<bool>();
             // Savat uchun STA oqim kerak (Windows Shell)
-            var th = new Thread(() => { try { work(Report, ct); } catch (OperationCanceledException) { } catch (AggregateException a) when (ct.IsCancellationRequested) { _ = a; } catch (Exception e) { err = e; } tcs.SetResult(true); }, 16 << 20) { IsBackground = true };
+            var th = new Thread(() => { try { work(Report, ct); } catch (OperationCanceledException) { } catch (AggregateException a) when (ct.IsCancellationRequested) { _ = a; } catch (Exception e) { err = e; } tcs.SetResult(true); }, 16 << 20) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
             if (sta) th.SetApartmentState(ApartmentState.STA);
             th.Start();
             await tcs.Task;
+            ui.Stop(); await LoadDrives();
             busy = critical = false; overlay.Visibility = Visibility.Collapsed; overlay.Children.Clear(); shell.IsEnabled = true;
             if (err != null) { History.Add("XATO\t" + err);
 #if SELFTEST

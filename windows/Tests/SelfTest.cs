@@ -169,6 +169,7 @@ namespace MaxClean
         static void Shots(string dir)
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            Say("scan threads on this disk: " + Scanner.ThreadsFor(Dirs.SystemRoot)); Scanner.ForceThreads = 48; // CI diski tarmoqda, har murojaati juda sekin
             Exception err = null;
             app.Startup += async (s, e) =>
             {

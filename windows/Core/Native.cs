@@ -159,6 +159,19 @@ namespace MaxClean
             CloseHandle(tok);
         }
 
+        [DllImport("kernel32", SetLastError = true)]
+        static extern bool DeviceIoControl(SafeFileHandle h, uint code, int[] inBuf, int inSize, byte[] outBuf, int outSize, out int ret, IntPtr ov);
+        /// Aylanuvchi disk (HDD) mi? Aniqlab bo'lmasa — yo'q
+        public static bool SeekPenalty(string root)
+        {
+            using (var h = CreateFileW(@"\\.\" + root.Substring(0, 2), 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+            {
+                if (h.IsInvalid) return false;
+                var o = new byte[12];   // StorageDeviceSeekPenaltyProperty = 7
+                return DeviceIoControl(h, 0x2D1400, new[] { 7, 0, 0 }, 12, o, o.Length, out int n, IntPtr.Zero) && n >= 9 && o[8] != 0;
+            }
+        }
+
         [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size);
     }
 }
