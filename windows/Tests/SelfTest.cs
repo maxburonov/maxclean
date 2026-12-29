@@ -168,7 +168,6 @@ namespace MaxClean
 
         static void Shots(string dir)
         {
-            ScanSpeed();
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             Exception err = null;
             app.Startup += async (s, e) =>
@@ -178,14 +177,15 @@ namespace MaxClean
                     L.Current = Lang.uz;
                     var w = new MainWindow { Width = 1180, Height = 780, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 }; w.Show();
                     await Shot(w, dir, "0-start");
-                    Say("scanning"); var sw = Stopwatch.StartNew(); await w.ScanForTest(); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
+                    Say("scanning"); var sw = Stopwatch.StartNew(); await Timed("scan", 250, w.ScanForTest); Say("threads " + Process.GetCurrentProcess().Threads.Count); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
                     var t = w.trees[Dirs.SystemRoot]; var d = new DriveInfo(Dirs.SystemRoot); long used = d.TotalSize - d.TotalFreeSpace;
                     Check("measured vs used", Math.Abs(t.Size - used) < used * .05, Fmt.Bytes(t.Size) + " / " + Fmt.Bytes(used));
                     foreach (var f in Diagnosis.Run(t)) Say($"WHY {Fmt.Bytes(f.Size),10}  {f.Title}  {f.Path}  [{f.Act}] recent {Fmt.Bytes(f.Recent)}");
                     int i = 1;
                     await Shot(w, dir, "1-smart");
-                    foreach (var p in new[] { Page.Why, Page.Junk, Page.Map, Page.Big, Page.Apps }) { w.Go(p); await Shot(w, dir, ++i + "-" + p); }
+                    foreach (var p in new[] { Page.Why, Page.Junk, Page.Map, Page.Big, Page.Apps }) { await Timed("page " + p, 250, () => { w.Go(p); return Task.CompletedTask; }); await Shot(w, dir, ++i + "-" + p); }
                     foreach (var l in new[] { Lang.en, Lang.ru }) { L.Current = l; foreach (Page p in Enum.GetValues(typeof(Page))) { w.Go(p); await Task.Delay(50); } }
+                    w.Go(Page.Map); foreach (var dn in t.All().OrderByDescending(x => x.Dirs.Count).Take(3)) await Timed("map " + dn.Dirs.Count + " dirs", 250, () => { w.mapAt = dn; w.Render(); return Task.CompletedTask; });
                     w.Go(Page.Why); w.Width = 960; w.Height = 640; await Shot(w, dir, "7-why-ru-small");
                 }
                 catch (Exception x) { err = x; }
@@ -194,6 +194,19 @@ namespace MaxClean
             app.DispatcherUnhandledException += (s, e) => { err = e.Exception; e.Handled = true; app.Shutdown(); };
             app.Run();
             Check("ui", err == null, err?.ToString() ?? "");
+        }
+
+        /// Oyna oqimi eng uzoq qancha vaqt javob bermadi (ms)
+        class Stall : IDisposable
+        {
+            readonly DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) }; readonly Stopwatch sw = Stopwatch.StartNew(); long last; public long Max;
+            public Stall() { t.Tick += (s, e) => { Max = Math.Max(Max, sw.ElapsedMilliseconds - last); last = sw.ElapsedMilliseconds; }; t.Start(); }
+            public void Dispose() => t.Stop();
+        }
+
+        static async Task Timed(string name, int limit, Func<Task> work)
+        {
+            using (var st = new Stall()) { await work(); await Task.Delay(500); Check("stall " + name, st.Max <= limit, st.Max + " ms"); }
         }
 
         static async Task Shot(Window w, string dir, string name)
