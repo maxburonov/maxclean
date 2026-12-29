@@ -26,6 +26,7 @@ namespace MaxClean
         List<JunkItem> junk;
         List<Finding> findings;
         List<InstalledApp> apps;
+        List<Finding> parts;
         List<(BigFile f, string path)> bigs;
         List<Drv> drives = new List<Drv>();
         bool appsLoading;
@@ -218,6 +219,19 @@ namespace MaxClean
             if (Tree == null || findings == null) return NeedScan(title, L.T("Diskni nima egallaganini sababi bilan körsatadi", "Shows what takes up space and why", "Показывает, что занимает место и почему"));
             var list = V();
             if (notice != null) list.Children.Add(Card(Text(notice, 14, null, null, true), 14).M(0, 0, 0, 10));
+            if (parts != null)
+            {
+                long total = Math.Max(1, parts.Sum(x => x.Size)); var rows = V(Text(L.T("Band joy nimaga ketgan", "Where the used space went", "На что ушло занятое место"), 16, null, FontWeights.SemiBold).M(12, 4, 0, 6));
+                foreach (var x in parts)
+                {
+                    var b = Btn("", "Row", () => { if (x.Node != null) { mapAt = x.Node; Go(Page.Map); } }); if (x.Node == null) b.Cursor = Cursors.Arrow;
+                    var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 14 }; name.Inlines.Add(x.Title); name.Inlines.Add(new System.Windows.Documents.Run("   " + x.Why) { Foreground = Muted, FontSize = 12.5 });
+                    b.Content = V(Cols((-1, name), (52, WithAlign(Text((x.Size * 100.0 / total).ToString("0") + "%", 13, Muted))), (84, new Border { HorizontalAlignment = HorizontalAlignment.Right, Child = Text(Fmt.Bytes(x.Size), 14, null, FontWeights.SemiBold) }), (22, x.Node != null ? Icon("\uE76C", 11, Muted) : null)), Bar((double)x.Size / total, 4).M(0, 5));
+                    b.Padding = new Thickness(12, 5, 8, 5); b.ToolTip = x.Why; rows.Children.Add(b);
+                }
+                list.Children.Add(Card(rows, 10).M(0, 0, 0, 16));
+                list.Children.Add(Text(L.T("Aniq sabablar", "Specific causes", "Конкретные причины"), 16, null, FontWeights.SemiBold).M(4, 0, 0, 8));
+            }
             if (findings.Count == 0) list.Children.Add(Text(L.T("Katta joy egallagan narsa topilmadi.", "Nothing unusually large was found.", "Ничего необычно большого не найдено."), 15, Muted));
             double max = Math.Max(1, findings.Select(f => f.Size).DefaultIfEmpty(1).Max());
             foreach (var f in findings)
@@ -416,18 +430,18 @@ namespace MaxClean
         {
             var t = Tree; var r = t == null ? default : await Task.Run(() => Analyze(t));
             if (t != Tree) return;   // shu orada boshqa disk tanlangan
-            findings = r.f; bigs = r.b;
+            findings = r.f; bigs = r.b; parts = r.parts;
             if (mapAt != null && mapAt.Path.Substring(0, 3) != drive) mapAt = Tree;
         }
 
-        static (List<Finding> f, List<(BigFile, string)> b) Analyze(Node t) => (Diagnosis.Run(t),
-            t.All().SelectMany(n => n.Files).Where(f => f.Size >= 100 << 20).OrderByDescending(f => f.Size).Select(f => (f, path: f.Path)).Where(x => !Safety.IsProtected(x.path)).Take(200).ToList());
+        static (List<Finding> f, List<(BigFile, string)> b, List<Finding> parts) Analyze(Node t) => (Diagnosis.Run(t),
+            t.All().SelectMany(n => n.Files).Where(f => f.Size >= 100 << 20).OrderByDescending(f => f.Size).Select(f => (f, path: f.Path)).Where(x => !Safety.IsProtected(x.path)).Take(200).ToList(), Diagnosis.Breakdown(t, t.Size + Diagnosis.Unaccounted(t)));
 
         async Task ScanAll() { drive = Dirs.SystemRoot; if (await ScanDisk(false)) await ScanJunk(true, false); page = Page.Smart; Render(); }
 
         async Task<bool> ScanDisk(bool render = true)
         {
-            Node t = null; (List<Finding> f, List<(BigFile, string)> b) f = default; var root = drive; string title = L.T("Disk tekşirilmoqda", "Scanning disk", "Проверка диска") + " " + root;
+            Node t = null; (List<Finding> f, List<(BigFile, string)> b, List<Finding> parts) f = default; var root = drive; string title = L.T("Disk tekşirilmoqda", "Scanning disk", "Проверка диска") + " " + root;
             long used = 1; try { var d = new DriveInfo(root); used = Math.Max(1, d.TotalSize - d.TotalFreeSpace); } catch { }
             await Busy(title, false, (p, ct) =>
             {
@@ -436,7 +450,7 @@ namespace MaxClean
                 p(.99, L.T("Natija hisoblanmoqda", "Working out the results", "Подсчёт результатов")); f = Analyze(t);
             });
             if (t == null || f.f == null) { if (render) Render(); return false; }
-            trees[root] = t; mapAt = t; findings = f.f; bigs = f.b; apps = null; picked.Clear(); notice = null;
+            trees[root] = t; mapAt = t; findings = f.f; bigs = f.b; parts = f.parts; apps = null; picked.Clear(); notice = null;
             if (render) Render();
             return true;
         }

@@ -182,6 +182,8 @@ namespace MaxClean
                     var t = w.trees[Dirs.SystemRoot]; var d = new DriveInfo(Dirs.SystemRoot); long used = d.TotalSize - d.TotalFreeSpace;
                     Check("measured vs used", Math.Abs(t.Size - used) < used * .05, Fmt.Bytes(t.Size) + " / " + Fmt.Bytes(used));
                     foreach (var f in Diagnosis.Run(t)) Say($"WHY {Fmt.Bytes(f.Size),10}  {f.Title}  {f.Path}  [{f.Act}] recent {Fmt.Bytes(f.Recent)}");
+                    var parts = Diagnosis.Breakdown(t, used); foreach (var x in parts) Say($"WHY PART {Fmt.Bytes(x.Size),10}  {x.Title}");
+                    Check("breakdown sums to used", Math.Abs(parts.Sum(x => x.Size) - used) < used * .03, Fmt.Bytes(parts.Sum(x => x.Size)));
                     int i = 1;
                     await Shot(w, dir, "1-smart");
                     foreach (var p in new[] { Page.Why, Page.Junk, Page.Map, Page.Big, Page.Apps }) { await Timed("page " + p, 250, () => { w.Go(p); return Task.CompletedTask; }); await Shot(w, dir, ++i + "-" + p); }

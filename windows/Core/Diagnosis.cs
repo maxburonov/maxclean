@@ -138,7 +138,7 @@ namespace MaxClean
 
             // Qolgan eng katta papka va fayllar
             var win = sys ? root.Find(Dirs.Windows) : null;
-            long thr = Math.Max(GB, root.Size / 60);
+            long thr = Math.Max(300 * MB, root.Size / 250);   // 128 GB diskda ~0.5 GB
             var culprits = new List<Finding>();
             void Dig(Node n)
             {
@@ -149,18 +149,75 @@ namespace MaxClean
                 {
                     long inside = d.Dirs.Where(x => x.Size >= thr).Sum(x => x.Size) + d.Files.Where(x => x.Size >= thr).Sum(x => x.Size);
                     if (inside >= d.Size / 2) Dig(d);
-                    else culprits.Add(new Finding { Title = d.Name, Path = d.Path, Size = d.Size, Recent = d.Recent, Node = d, Act = Act.Map, Button = L.T("Içini köriş", "Look inside", "Посмотреть"), Why = d.Path });
+                    else culprits.Add(new Finding { Title = Label(d), Path = d.Path, Size = d.Size, Recent = d.Recent, Node = d, Act = Act.Map, Button = L.T("Içini köriş", "Look inside", "Посмотреть"), Why = d.Path });
                 }
             }
             Dig(root);
-            res.AddRange(culprits.OrderByDescending(c => c.Size).Take(12));
+            res.AddRange(culprits.OrderByDescending(c => c.Size).Take(30));
 
             // O'lchab bo'lmagan joy
             long gap = Unaccounted(root) - shadowMissing;
-            if (gap >= 3 * GB) res.Add(new Finding { Title = L.T("Körinmaydigan joy", "Unaccounted space", "Неучтённое место"), Size = gap, Act = Act.None,
+            if (gap >= GB) res.Add(new Finding { Title = L.T("Körinmaydigan joy", "Unaccounted space", "Неучтённое место"), Size = gap, Act = Act.None,
                 Why = L.T("Windows «band» deb körsatadi, lekin heç bir faylda yöq: fayl tizimi jadvallari yoki yopiq papkalar. Köp bölsa, chkdsk bilan diskni tekşiriş kerak.",
                     "Windows reports it as used but no file holds it: file-system tables or locked folders. If large, check the disk with chkdsk.", "Windows считает место занятым, но файлов нет: таблицы файловой системы или закрытые папки. Если много, проверьте диск через chkdsk.") });
             return res.OrderByDescending(r => r.Size).ToList();
+        }
+
+        /// "lib", "Cache", "User Data" kabi umumiy nomga qaysi dasturniki ekanini qo'shadi
+        static string Label(Node d)
+        {
+            var parts = d.Path.Split('\\');
+            foreach (var mark in new[] { "Local", "Roaming", "LocalLow", "Packages", "Program Files", "Program Files (x86)", "ProgramData", "WindowsApps" })
+            {
+                int i = Array.FindLastIndex(parts, x => x.Equals(mark, StringComparison.OrdinalIgnoreCase));
+                if (i < 0 || i + 1 >= parts.Length - 1) continue;
+                var owner = parts[i + 1];
+                if (owner.Equals("Packages", StringComparison.OrdinalIgnoreCase)) continue;
+                if (owner.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && i + 2 < parts.Length - 1) owner = parts[i + 2];
+                return owner.Split('_')[0] + " · " + d.Name;
+            }
+            return d.Name;
+        }
+
+        /// Band joyning to'liq taqsimoti: qatorlar yig'indisi Windows ko'rsatgan "band" hajmga teng
+        public static List<Finding> Breakdown(Node root, long used)
+        {
+            var res = new List<Finding>(); long left = Math.Max(used, 0);
+            void Add(string title, string why, long size, Node node) { left -= size; if (size > 0) res.Add(new Finding { Title = title, Why = why, Size = size, Node = node, Path = node?.Path }); }
+            Node D(string p) => root.Find(p);
+            long S(string p) => D(p)?.Size ?? 0;
+            long F(string n) => root.Files.Where(f => f.Name.Equals(n, StringComparison.OrdinalIgnoreCase)).Sum(f => f.Size);
+            string r = root.Path; long bin = S(r + "$Recycle.Bin"), svi = S(r + "System Volume Information"), rest = root.Size;
+            void Take(string title, string why, long size, Node node) { rest -= size; Add(title, why, size, node); }
+
+            if (r.Equals(Dirs.SystemRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                string h = Dirs.Home, usersDir = r + "Users"; var home = D(h);
+                long upd = S(Dirs.Windows + @"\SoftwareDistribution");
+                Take(L.T("Windows tizimi", "Windows system", "Система Windows"), L.T("Tizimning özi. 20–35 GB odatiy hol", "Windows itself. 20–35 GB is normal", "Сама система. 20–35 ГБ — нормально"), S(Dirs.Windows) - upd, D(Dirs.Windows));
+                Take(L.T("Yangilaniş fayllari va eski Windows", "Update files and previous Windows", "Обновления и прежняя Windows"), L.T("Tozalaş mumkin", "Can be cleaned", "Можно очистить"), upd + S(r + "Windows.old") + S(r + "$WINDOWS.~BT") + S(r + "$WINDOWS.~WS") + S(r + "$WinREAgent"), D(Dirs.Windows + @"\SoftwareDistribution"));
+                Take(L.T("Gibernatsiya va virtual xotira", "Hibernation and page file", "Гибернация и подкачка"), "hiberfil.sys, pagefile.sys, swapfile.sys", F("hiberfil.sys") + F("pagefile.sys") + F("swapfile.sys"), null);
+                long store = S(r + @"Program Files\WindowsApps");
+                Take(L.T("Dasturlar", "Programs", "Программы"), "Program Files", S(r + "Program Files") + S(r + "Program Files (x86)") - store, D(r + "Program Files"));
+                Take(L.T("Store ilovalari", "Store apps", "Приложения Store"), "WindowsApps", store, D(r + @"Program Files\WindowsApps"));
+                Take(L.T("Umumiy dastur maʼlumotlari", "Shared program data", "Общие данные программ"), "ProgramData", S(Dirs.ProgramData), D(Dirs.ProgramData));
+                if (home != null)
+                {
+                    var app = D(h + @"\AppData"); long personal = home.Size - (app?.Size ?? 0);
+                    Take(L.T("Ilovalar maʼlumotlari va keşi", "App data and caches", "Данные и кэш приложений"), L.T("AppData: brauzer, Telegram, öyinlar… Odatda eng köp yaşirin joy şu yerda", "AppData: browsers, Telegram, games… Usually the biggest hidden user", "AppData: браузеры, Telegram, игры… Обычно здесь больше всего скрытого"), app?.Size ?? 0, app);
+                    Take(L.T("Şaxsiy fayllaringiz", "Your files", "Ваши файлы"), L.T("Yuklanmalar, Hujjatlar, Rasmlar, Videolar va boşqalar", "Downloads, Documents, Pictures, Videos and more", "Загрузки, документы, фото, видео и прочее"), personal, home);
+                    Take(L.T("Boşqa foydalanuvçilar", "Other users", "Другие пользователи"), "Users", S(usersDir) - home.Size, D(usersDir));
+                }
+                else Take(L.T("Foydalanuvçilar", "Users", "Пользователи"), "Users", S(usersDir), D(usersDir));
+            }
+            long shadow = Math.Max(svi, ShadowUsed(r));
+            Take(L.T("Savat", "Recycle Bin", "Корзина"), "", bin, null);
+            rest -= svi;
+            Add(L.T("Tiklaş nuqtalari", "Restore points", "Точки восстановления"), L.T("Yaşirin papka", "Hidden folder", "Скрытая папка"), shadow, null);
+            Add(L.T("Diskdagi boşqa papkalar", "Other folders on the disk", "Другие папки на диске"), root.Path, Math.Max(0, rest), root);
+            int denied = root.All().Count(n => n.Denied);
+            if (left > 0) Add(L.T("Ölçab bölmagan joy", "Couldn't be measured", "Не удалось измерить"), L.T("Fayl tizimi jadvallari va yopiq papkalar", "File-system tables and locked folders", "Таблицы файловой системы и закрытые папки") + (denied > 0 ? ": " + denied : ""), left, null);
+            return res.OrderByDescending(x => x.Size).ToList();
         }
 
         public static long Unaccounted(Node root)
