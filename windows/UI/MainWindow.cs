@@ -456,7 +456,12 @@ namespace MaxClean
             th.Start();
             await tcs.Task;
             busy = critical = false; overlay.Visibility = Visibility.Collapsed; overlay.Children.Clear(); shell.IsEnabled = true;
-            if (err != null) { History.Add("XATO\t" + err); await Ask(L.T("Xatolik", "Error", "Ошибка"), err.Message, "OK", false); }
+            if (err != null) { History.Add("XATO\t" + err);
+#if SELFTEST
+                throw err;
+#endif
+#pragma warning disable CS0162
+                await Ask(L.T("Xatolik", "Error", "Ошибка"), err.Message, "OK", false); }
         }
 
         void Overlay(UIElement content)
@@ -468,6 +473,10 @@ namespace MaxClean
 
         Task<bool> Ask(string title, string text, string ok, bool canCancel = true)
         {
+#if SELFTEST
+            throw new InvalidOperationException(title + ": " + text); // sinovda javob beradigan odam yo'q
+#pragma warning disable CS0162
+#endif
             var tcs = new TaskCompletionSource<bool>();
             void End(bool r) { overlay.Visibility = Visibility.Collapsed; overlay.Children.Clear(); shell.IsEnabled = true; tcs.TrySetResult(r); }
             var no = canCancel ? Btn(L.T("Bekor qiliş", "Cancel", "Отмена"), "Ghost", () => End(false)).M(0, 0, 10) : null; if (no != null) no.IsCancel = true;

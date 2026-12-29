@@ -10,10 +10,18 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [core, clean, ui]
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     defaults:
       run:
         shell: pwsh
@@ -32,12 +40,14 @@ jobs:
       # Mashina bir martalik, shuning uchun tozalash chinakam bajariladi
       - name: Self-test
         run: |
-          $p = Start-Process out/test/MaxClean.SelfTest.exe -ArgumentList "$pwd\out\result","--clean" -PassThru
-          if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "timeout"; exit 1 }
+          $p = Start-Process out/test/MaxClean.SelfTest.exe -ArgumentList "$pwd\out\result","--${{ matrix.part }}" -PassThru
+          $done = $p.WaitForExit(240000)
           Get-Content out/result/result.txt
+          if (-not $done) { $p.Kill(); Write-Error "timeout"; exit 1 }
           exit $p.ExitCode
 
       - name: Launch check
+        if: matrix.part == 'core'
         run: |
           $p = Start-Process out/app/MaxClean.exe -PassThru
           Start-Sleep 8
@@ -56,7 +66,7 @@ jobs:
           }
 
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request'
+        if: matrix.part == 'core' && github.event_name != 'pull_request'
         continue-on-error: true
         with:
           name: MaxClean-Windows

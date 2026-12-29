@@ -16,23 +16,22 @@ namespace MaxClean
     /// Haqiqiy Windows'da ishlaydigan sinovlar. DIQQAT: --clean kompyuterni chinakam tozalaydi (faqat CI uchun).
     static class SelfTest
     {
-        static readonly StringBuilder log = new StringBuilder();
         static int failed;
-        static void Say(string s) { log.AppendLine(s); }
+        static string logFile;
+        static void Say(string s) { File.AppendAllText(logFile, s + "\r\n", Encoding.UTF8); }
         static void Check(string name, bool ok, string extra = "") { Say((ok ? "OK    " : "FAIL  ") + name + (extra == "" ? "" : "  [" + extra + "]")); if (!ok) failed++; }
 
         public static int Run(string[] args)
         {
-            var outDir = args[0]; Directory.CreateDirectory(outDir);
+            var outDir = args[0]; Directory.CreateDirectory(outDir); logFile = Path.Combine(outDir, "result.txt");
             try
             {
-                Signatures(); SafetyRules(); Files(outDir); Uninstall();
+                if (args.Contains("--core")) { Signatures(); SafetyRules(); Uninstall(); Files(outDir); }
                 if (args.Contains("--clean")) RealClean();
-                Shots(outDir);
+                if (args.Contains("--ui")) Shots(outDir);
             }
             catch (Exception e) { Say("FAIL  " + e); failed++; }
             Say(failed == 0 ? "ALL OK" : failed + " FAILED");
-            File.WriteAllText(Path.Combine(outDir, "result.txt"), log.ToString(), Encoding.UTF8);
             return failed;
         }
 
@@ -89,7 +88,7 @@ namespace MaxClean
             Put(b + @"\scan\a.bin", 2 << 20, false); Put(b + @"\scan\sub\b.bin", 5 << 20, true);
             Sh($"mklink /J \"{b}\\scan\\link\" \"{outside}\"");
             Put(b + @"\scan\sparse.bin", 0, true); Sh($"fsutil sparse setflag \"{b}\\scan\\sparse.bin\""); using (var f = File.OpenWrite(b + @"\scan\sparse.bin")) f.SetLength(500L << 20);
-            var n = new Scanner().Scan(b + @"\scan");
+            Say("scan"); var n = new Scanner().Scan(b + @"\scan");
             Check("junction created", Directory.Exists(b + @"\scan\link"));
             Check("scan size, junction skipped, sparse = 0", n.Size == 7 << 20, n.Size.ToString());
             Check("recent", n.Recent == 2 << 20, n.Recent.ToString());
@@ -125,7 +124,7 @@ namespace MaxClean
             Put(b + @"\c\x.bin", 1 << 20, true);
             Check("running app blocked", Junk.Clean(new JunkItem { Id = "x", Title = "x", Roots = { b + @"\c" }, Processes = new[] { Process.GetCurrentProcess().ProcessName } }) == 0 && File.Exists(b + @"\c\x.bin"));
 
-            // Savat
+            Say("trash");
             long bin = Native.BinSize(); var tr = Put(b + @"\trash me'ö.bin", 4 << 20, true);
             bool ok = false; var th = new System.Threading.Thread(() => ok = Remover.ToTrash(tr, 4 << 20, IntPtr.Zero)); th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); th.Join();
             Check("to trash", ok && !File.Exists(tr) && Native.BinSize() >= bin + (4 << 20), bin + " -> " + Native.BinSize());
@@ -143,10 +142,10 @@ namespace MaxClean
         static void RealClean()
         {
             var running = new[] { "wuauserv", "bits", "DoSvc" }.Where(s => { try { return new ServiceController(s).Status == ServiceControllerStatus.Running; } catch { return false; } }).ToList();
-            foreach (var j in Junk.Scan(null))
+            foreach (var j in Junk.Scan((x, n) => Say("measuring " + n)))
             {
                 if (j.Kind == JunkKind.OldWindows) { Say("skip " + j.Id); continue; }
-                long before = j.Size, freed = Junk.Clean(j);
+                Say("cleaning " + j.Id); long before = j.Size, freed = Junk.Clean(j);
                 Say($"CLEAN {j.Id,-22} {Fmt.Bytes(before),10} -> {Fmt.Bytes(freed),10} {(j.Blocked ? j.Hint : "")}");
             }
             System.Threading.Thread.Sleep(3000);
@@ -164,7 +163,7 @@ namespace MaxClean
                     L.Current = Lang.uz;
                     var w = new MainWindow { Width = 1180, Height = 780, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 }; w.Show();
                     await Shot(w, dir, "0-start");
-                    var sw = Stopwatch.StartNew(); await w.ScanForTest(); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
+                    Say("scanning"); var sw = Stopwatch.StartNew(); await w.ScanForTest(); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
                     var t = w.trees[Dirs.SystemRoot]; var d = new DriveInfo(Dirs.SystemRoot); long used = d.TotalSize - d.TotalFreeSpace;
                     Check("measured vs used", Math.Abs(t.Size - used) < used * .08, Fmt.Bytes(t.Size) + " / " + Fmt.Bytes(used));
                     foreach (var f in Diagnosis.Run(t)) Say($"WHY {Fmt.Bytes(f.Size),10}  {f.Title}  {f.Path}  [{f.Act}] recent {Fmt.Bytes(f.Recent)}");
