@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime;
 using System.Threading;
 
 namespace MaxClean
@@ -20,8 +21,13 @@ namespace MaxClean
         public long Size;      // diskda haqiqatda egallagan joy
         public long Recent;    // shundan oxirgi 7 kunda paydo bo'lgan yoki o'zgargan
         public bool Denied;
-        public List<Node> Dirs = new List<Node>();
-        public List<BigFile> Files = new List<BigFile>();   // faqat 1 MB dan kattalari
+        // Yuz minglab papkada ro'yxat bo'sh bo'ladi — ularga xotira ajratilmaydi (GC oynani qotirmasin)
+        static readonly List<Node> noDirs = new List<Node>(0); static readonly List<BigFile> noFiles = new List<BigFile>(0);
+        List<Node> dirs; List<BigFile> files;
+        public List<Node> Dirs => dirs ?? noDirs;
+        public List<BigFile> Files => files ?? noFiles;   // faqat 1 MB dan kattalari
+        public void Add(Node d) => (dirs ?? (dirs = new List<Node>())).Add(d);
+        public void Add(BigFile f) => (files ?? (files = new List<BigFile>(1))).Add(f);
         public string Path => Parent == null ? Name : Native.Join(Parent.Path, Name);
 
         public IEnumerable<Node> All()
@@ -57,7 +63,8 @@ namespace MaxClean
         public string Current = "";
         readonly CancellationToken ct;
         readonly long recentFrom = DateTime.UtcNow.AddDays(-7).ToFileTimeUtc();
-        readonly ConcurrentDictionary<ulong, byte> seen = new ConcurrentDictionary<ulong, byte>();
+        readonly HashSet<ulong>[] seen = Enumerable.Range(0, 64).Select(_ => new HashSet<ulong>()).ToArray();
+        bool FirstTime(ulong id) { var h = seen[id & 63]; lock (h) return h.Add(id); }
         readonly string win = Dirs.Windows;
         bool ntfs;
 
@@ -73,6 +80,12 @@ namespace MaxClean
         {
             var n = new Node { Name = root };
             try { ntfs = new DriveInfo(root.Substring(0, 3)).DriveFormat == "NTFS"; } catch { }
+            var mode = GCSettings.LatencyMode;
+            try { GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency; return Scan(n, root); } finally { GCSettings.LatencyMode = mode; }
+        }
+
+        Node Scan(Node n, string root)
+        {
             int threads = ForceThreads ?? ThreadsFor(root);
             var later = new ConcurrentBag<Job>();
             RunAll(new[] { new Job { Node = n, Path = root, InWin = root.Equals(win, StringComparison.OrdinalIgnoreCase) } }, threads, later);
@@ -123,17 +136,17 @@ namespace MaxClean
                 if (e.IsLink) continue;
                 if (e.IsDir)
                 {
-                    var d = new Node { Name = e.Name, Parent = n }; n.Dirs.Add(d);
+                    var d = new Node { Name = e.Name, Parent = n }; n.Add(d);
                     var p = Native.Join(j.Path, e.Name);
                     var job = new Job { Node = d, Path = p, InWin = j.InWin || p.Equals(win, StringComparison.OrdinalIgnoreCase) };
                     if (later != null && j.InWin && e.Name.Equals("WinSxS", StringComparison.OrdinalIgnoreCase)) later.Add(job); else jobs.Add(job);
                     continue;
                 }
                 // Bitta faylning bir nechta nomi (hardlink) bir marta sanaladi. Windows'dan tashqarida mayda fayllar xotira uchun tekshirilmaydi
-                if ((j.InWin || (ntfs && e.Allocated >= 32 << 10)) && e.Id != 0 && !seen.TryAdd(e.Id, 0)) continue;
+                if ((j.InWin || (ntfs && e.Allocated >= 32 << 10)) && e.Id != 0 && !FirstTime(e.Id)) continue;
                 size += e.Allocated;
                 if (e.Newest >= recentFrom) recent += e.Allocated;
-                if (e.Allocated >= 1 << 20) n.Files.Add(new BigFile { Name = e.Name, Dir = n, Size = e.Allocated, Newest = e.Newest });
+                if (e.Allocated >= 1 << 20) n.Add(new BigFile { Name = e.Name, Dir = n, Size = e.Allocated, Newest = e.Newest });
             }
             n.Size = size; n.Recent = recent;
             Interlocked.Add(ref Bytes, size); Interlocked.Add(ref Count, list.Count);

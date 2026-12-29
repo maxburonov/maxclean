@@ -178,12 +178,13 @@ namespace MaxClean
                     L.Current = Lang.uz;
                     var w = new MainWindow { Width = 1180, Height = 780, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 }; w.Show();
                     await Shot(w, dir, "0-start");
-                    Say("scanning"); var sw = Stopwatch.StartNew(); await Timed("scan", 250, w.ScanForTest); Say("threads " + Process.GetCurrentProcess().Threads.Count); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
+                    Say("scanning"); var sw = Stopwatch.StartNew(); await Timed("cold scan, 48 threads", 3000, w.ScanForTest); Say("threads " + Process.GetCurrentProcess().Threads.Count); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s");
                     var t = w.trees[Dirs.SystemRoot]; var d = new DriveInfo(Dirs.SystemRoot); long used = d.TotalSize - d.TotalFreeSpace;
                     Check("measured vs used", Math.Abs(t.Size - used) < used * .05, Fmt.Bytes(t.Size) + " / " + Fmt.Bytes(used));
                     foreach (var f in Diagnosis.Run(t)) Say($"WHY {Fmt.Bytes(f.Size),10}  {f.Title}  {f.Path}  [{f.Act}] recent {Fmt.Bytes(f.Recent)}");
                     var parts = Diagnosis.Breakdown(t, used); foreach (var x in parts) Say($"WHY PART {Fmt.Bytes(x.Size),10}  {x.Title}");
                     Check("breakdown sums to used", Math.Abs(parts.Sum(x => x.Size) - used) < used * .03, Fmt.Bytes(parts.Sum(x => x.Size)));
+                    Scanner.ForceThreads = null; sw.Restart(); await Timed("scan with real thread count", 250, w.ScanForTest); Say("scan time " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s"); t = w.trees[Dirs.SystemRoot];
                     int i = 1;
                     await Shot(w, dir, "1-smart");
                     foreach (var p in new[] { Page.Why, Page.Junk, Page.Map, Page.Big, Page.Apps }) { await Timed("page " + p, 250, () => { w.Go(p); return Task.CompletedTask; }); await Shot(w, dir, ++i + "-" + p); }
@@ -202,14 +203,14 @@ namespace MaxClean
         /// Oyna oqimi eng uzoq qancha vaqt javob bermadi (ms)
         class Stall : IDisposable
         {
-            readonly DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) }; readonly Stopwatch sw = Stopwatch.StartNew(); long last; public long Max;
-            public Stall() { t.Tick += (s, e) => { Max = Math.Max(Max, sw.ElapsedMilliseconds - last); last = sw.ElapsedMilliseconds; }; t.Start(); }
+            readonly DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) }; readonly Stopwatch sw = Stopwatch.StartNew(); long last; public long Max, At; public int Over; int g2 = GC.CollectionCount(2); public int G2 => GC.CollectionCount(2) - g2;
+            public Stall() { t.Tick += (s, e) => { var d = sw.ElapsedMilliseconds - last; if (d > 250) Over++; if (d > Max) { Max = d; At = last; } last = sw.ElapsedMilliseconds; }; t.Start(); }
             public void Dispose() => t.Stop();
         }
 
         static async Task Timed(string name, int limit, Func<Task> work)
         {
-            using (var st = new Stall()) { await work(); await Task.Delay(500); Check("stall " + name, st.Max <= limit, st.Max + " ms"); }
+            using (var st = new Stall()) { await work(); await Task.Delay(500); Check("stall " + name, st.Max <= limit, $"{st.Max} ms at {st.At / 1000}s, over 250ms: {st.Over}, gen2: {st.G2}"); }
         }
 
         static async Task Shot(Window w, string dir, string name)
