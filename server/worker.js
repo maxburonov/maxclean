@@ -162,11 +162,14 @@ async function appAuth(env, b) {
   if (!(rec.machines || []).some((x) => x.id === b.machine)) return json({ error: "denied" }, 403);
   return null;
 }
-/** Nashr qilish tokeni: bir marta olinadi, serverda faqat xeshi turadi. */
-async function publishOK(env, req) {
-  const h = await env.DB.get("cfg:publish");
+/** Nashr qilish tokeni: serverda faqat xeshi turadi. Umumiy token hamma mahsulotga, mahsulot tokeni faqat o'ziga yaraydi. */
+async function publishOK(env, req, product) {
   const t = bearer(req);
-  return !!h && /^[0-9a-f]{64}$/.test(t) && safeEq(await sha256hex(t), h);
+  if (!/^[0-9a-f]{64}$/.test(t)) return false;
+  const x = await sha256hex(t), all = await env.DB.get("cfg:publish");
+  if (all && safeEq(x, all)) return true;
+  const own = Object.hasOwn(PRODUCTS, product) && await env.DB.get(`cfg:publish:${product}`);
+  return !!own && safeEq(x, own);
 }
 
 async function allKeys(env) {
@@ -276,6 +279,20 @@ export default {
       if (await tooMany(env, ip)) return json({ error: "locked" }, 429);
       const b = await readJSON(req);
       if (!passOK(env, b.password)) { await failed(env, ip, ctx); return json({ error: "unauthorized" }, 401); }
+      if (b.product !== undefined) {
+        // Bitta mahsulot uchun token: 2FA kodi ham kerak, qayta olinsa shu mahsulotning eskisi bekor bo'ladi, boshqalarga tegmaydi
+        if (!Object.hasOwn(PRODUCTS, b.product)) return json({ error: "product" }, 400);
+        const t = await env.DB.get("cfg:totp", "json");
+        if (!t) return json({ error: "2fa-off" }, 403);
+        if (!/^\d{6}$/.test(String(b.code || "").replace(/\s/g, ""))) return json({ error: "code-needed" }, 401);
+        const c = await totpCheck(t.secret, b.code, t.last);
+        if (c < 0) { await failed(env, ip, ctx); return json({ error: "code" }, 401); }
+        t.last = c; await env.DB.put("cfg:totp", JSON.stringify(t));
+        const own = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
+        await env.DB.put(`cfg:publish:${b.product}`, await sha256hex(own));
+        await log(env, "app-claim", b.product, { host: ip });
+        return json({ token: own });
+      }
       if (await env.DB.get("cfg:publish")) return json({ error: "already" }, 409);
       const tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, "0")).join("");
       await env.DB.put("cfg:publish", await sha256hex(tok));
@@ -283,8 +300,8 @@ export default {
       return json({ token: tok });
     }
     if (p === "/v1/app/publish" && req.method === "PUT") {
-      if (!(await publishOK(env, req))) return json({ error: "unauthorized" }, 401);
       const product = url.searchParams.get("product");
+      if (!(await publishOK(env, req, product))) return json({ error: "unauthorized" }, 401);
       const build = clean(url.searchParams.get("build"), 40);
       const i = Number(url.searchParams.get("i")) | 0;
       if (!PRODUCTS[product] || !/^[0-9a-f]{6,40}$/.test(build) || i < 0 || i > 40) return json({ error: "bad" }, 400);
@@ -294,8 +311,8 @@ export default {
       return json({ ok: true });
     }
     if (p === "/v1/app/commit" && req.method === "POST") {
-      if (!(await publishOK(env, req))) return json({ error: "unauthorized" }, 401);
       const b = await readJSON(req);
+      if (!(await publishOK(env, req, b.product))) return json({ error: "unauthorized" }, 401);
       if (!PRODUCTS[b.product] || !/^[0-9a-f]{6,40}$/.test(String(b.build)) || !/^[0-9a-f]{64}$/.test(String(b.sha256))) return json({ error: "bad" }, 400);
       const n = Number(b.n) | 0;
       for (let i = 0; i < n; i++) {
